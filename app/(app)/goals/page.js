@@ -1,19 +1,26 @@
 import { createClient } from "@/lib/supabase/server";
-import { addGoal, moveGoal, setGoalValue, deleteGoal } from "@/lib/actions";
+import { addGoal, moveGoal, setGoalValue, deleteGoal, saveTarget, deleteTarget } from "@/lib/actions";
+import TargetPanel from "@/components/TargetPanel";
 import Icon from "@/components/Icon";
-import { rupiah, SAVING_KINDS, kindOf } from "@/lib/format";
+import { rupiah, gram, today, SAVING_KINDS, kindOf } from "@/lib/format";
 import { savingsSummary, savingValue } from "@/lib/dashboard";
+import { targetProgress } from "@/lib/targets";
 
 export const dynamic = "force-dynamic";
 
 export default async function Goals() {
   const supabase = createClient();
-  const [goals, entries] = await Promise.all([
+  const [goals, entries, targets, goldEntries] = await Promise.all([
     supabase.from("goals").select("*").order("created_at"),
-    supabase.from("savings_entries").select("id, goal_id, amount, note, occurred_on")
+    supabase.from("savings_entries").select("id, goal_id, amount, note, occurred_on, grams")
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(300),
+    supabase.from("year_targets").select("id, year, gold_grams, savings_amount").order("year"),
+    supabase.from("savings_entries").select("goal_id, grams, occurred_on").not("grams", "is", null),
   ]);
   const rows = goals.data ?? [];
+  const targetRows = targets.data ?? [];
+  const thisYear = Number(today().slice(0, 4));
+  const active = targetRows.find((t) => t.year >= thisYear);
   const sum = savingsSummary(rows);
   const historyOf = (id) => (entries.data ?? []).filter((e) => e.goal_id === id).slice(0, 3);
 
@@ -29,12 +36,32 @@ export default async function Goals() {
         )}
       </section>
 
+      {active && <TargetPanel progress={targetProgress(active, rows, goldEntries.data ?? [], today())} />}
+
+      <section className="panel">
+        <div className="panel-head"><h2>Target tahunan</h2></div>
+        <form action={saveTarget} className="form">
+          <input name="year" inputMode="numeric" defaultValue={active?.year ?? thisYear} aria-label="Tahun" style={{ maxWidth: 110 }} required />
+          <input name="gold_grams" inputMode="decimal" placeholder="Emas (gram)" defaultValue={active?.gold_grams ?? ""} />
+          <input name="savings_amount" inputMode="numeric" placeholder="Total tabungan & investasi (Rp)" defaultValue={active?.savings_amount ?? ""} />
+          <button>Simpan target</button>
+        </form>
+        <p className="muted small" style={{ marginTop: 8 }}>Emas dihitung dari pembelian di tahun itu (mulai 0 gram). Total tabungan dihitung dari semua tabungan & investasi, termasuk emas. Mengisi tahun yang sama memperbarui targetnya.</p>
+        {targetRows.map((t) => (
+          <div key={t.id} className="row-lite" style={{ marginTop: 8 }}>
+            <span className="muted">{t.year}: {t.gold_grams ? gram(t.gold_grams) : "—"} emas · {t.savings_amount ? rupiah(t.savings_amount) : "—"}</span>
+            <form action={deleteTarget}><input type="hidden" name="id" value={t.id} /><button className="ghost small">Hapus</button></form>
+          </div>
+        ))}
+      </section>
+
       <form action={addGoal} className="panel form">
         <input name="name" placeholder="Nama (mis. Emas Antam, BBCA, Dana darurat)" required />
         <select name="kind" defaultValue="dana_darurat" aria-label="Jenis">
           {SAVING_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </select>
         <input name="saved_amount" inputMode="numeric" placeholder="Saldo awal (Rp)" />
+        <input name="grams" inputMode="decimal" placeholder="Gram awal (khusus emas)" />
         <input name="target_amount" inputMode="numeric" placeholder="Target (opsional)" />
         <input name="deadline" type="date" aria-label="Tenggat (opsional)" />
         <button>Tambah</button>
@@ -52,7 +79,7 @@ export default async function Goals() {
               <span className="chip"><Icon name={k.icon} /></span>
               <div className="grow">
                 <div className="row-lite">
-                  <span><b>{g.name}</b> <span className="muted">· {k.label}{g.deadline ? ` · tenggat ${g.deadline}` : ""}</span></span>
+                  <span><b>{g.name}</b> <span className="muted">· {k.label}{g.grams ? ` · ${gram(g.grams)}` : ""}{g.deadline ? ` · tenggat ${g.deadline}` : ""}</span></span>
                   <form action={deleteGoal}><input type="hidden" name="id" value={g.id} /><button className="ghost small">Hapus</button></form>
                 </div>
                 <div className="asset-value">
@@ -73,6 +100,7 @@ export default async function Goals() {
               <form action={moveGoal} className="inline">
                 <input type="hidden" name="id" value={g.id} />
                 <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
+                {g.kind === "emas" && <input name="grams" inputMode="decimal" placeholder="Gram" aria-label="Gram" style={{ maxWidth: 90 }} />}
                 <button name="direction" value="deposit">Setor</button>
                 <button name="direction" value="withdraw" className="ghost">Tarik</button>
               </form>
@@ -87,7 +115,7 @@ export default async function Goals() {
               <ul className="history">
                 {historyOf(g.id).map((e) => (
                   <li key={e.id}>
-                    <span className="muted">{e.occurred_on}{e.note ? ` · ${e.note}` : ""}</span>
+                    <span className="muted">{e.occurred_on}{e.grams ? ` · ${e.grams > 0 ? "+" : "−"}${gram(Math.abs(e.grams))}` : ""}{e.note ? ` · ${e.note}` : ""}</span>
                     <b className={e.amount > 0 ? "pos" : "neg"}>{e.amount > 0 ? "+" : "−"}{rupiah(Math.abs(e.amount))}</b>
                   </li>
                 ))}

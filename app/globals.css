@@ -145,3 +145,8 @@ label { color:var(--muted); font-size:13px; display:inline-flex; align-items:cen
   .bill .grow { flex-basis:100%; }
   .bills > .bill > b { margin-right:auto; }
 }
+
+/* target tahunan */
+.targets { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+@media (max-width:760px) { .targets { grid-template-columns:1fr; gap:20px; } }
+.targets .row-lite { flex-wrap:wrap; row-gap:2px; }
