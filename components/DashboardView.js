@@ -2,8 +2,9 @@ import Link from "next/link";
 import Icon from "@/components/Icon";
 import MonthPicker from "@/components/MonthPicker";
 import BillsList from "@/components/BillsList";
+import TargetPanel from "@/components/TargetPanel";
 import { Bars, Ring } from "@/components/charts";
-import { rupiah, daysUntil, kindOf } from "@/lib/format";
+import { rupiah, daysUntil, kindOf, gram } from "@/lib/format";
 import { savingValue, keyOf } from "@/lib/dashboard";
 import { payInstallment } from "@/lib/actions";
 
@@ -29,7 +30,7 @@ function Stat({ label, value, dark, children }) {
 
 const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "");
 
-export default function DashboardView({ s, usage, goals, savings, loans, bills, recent, month, canPay = true }) {
+export default function DashboardView({ s, usage, goals, savings, loans, bills, target, recent, month, canPay = true }) {
   const top = s.topCategory;
   const top3 = s.categories.slice(0, 3).reduce((a, c) => a + c.share, 0);
   const limitBy = Object.fromEntries(usage.rows.map((r) => [r.category, r]));
@@ -58,6 +59,8 @@ export default function DashboardView({ s, usage, goals, savings, loans, bills, 
             : <span className="muted">{goals.length ? "belum ada setoran bulan ini" : "belum ada tabungan"}</span>}
         </Stat>
       </section>
+
+      {target && <TargetPanel progress={target} />}
 
       <div className="grid-2">
         <section className="panel">
@@ -138,7 +141,7 @@ export default function DashboardView({ s, usage, goals, savings, loans, bills, 
                 <span className="chip"><Icon name={k.icon} /></span>
                 <div className="grow">
                   <div className="row-lite"><b>{g.name}</b><b>{rupiah(savingValue(g))}</b></div>
-                  <div className="muted small">{k.label}{pct !== null ? ` · ${pct}% dari target` : ""}</div>
+                  <div className="muted small">{k.label}{g.grams ? ` · ${gram(g.grams)}` : ""}{pct !== null ? ` · ${pct}% dari target` : ""}</div>
                   {pct !== null && <div className="bar"><i style={{ width: `${Math.min(pct, 100)}%` }} /></div>}
                 </div>
               </div>
