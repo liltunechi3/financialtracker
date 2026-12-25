@@ -19,13 +19,13 @@ export default async function Dashboard({ searchParams }) {
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("budgets").select("id, category, monthly_limit").eq("month", from),
     supabase.from("goals").select("id, name, kind, target_amount, saved_amount, current_value").order("created_at"),
-    supabase.from("savings_entries").select("amount").gte("occurred_on", from).lt("occurred_on", to),
+    supabase.from("savings_entries").select("amount").eq("opening", false).gte("occurred_on", from).lt("occurred_on", to),
     supabase.from("loans").select("id, name").order("created_at"),
     supabase.from("loan_installments").select("id, loan_id, installment_no, due_date, amount, principal_part, paid_on"),
     supabase.from("recurring_bills").select("id, name, amount, category, due_day, start_month").order("created_at"),
     supabase.from("bill_payments").select("bill_id, month, amount, paid_on").eq("month", from),
     supabase.from("year_targets").select("year, gold_grams, savings_amount").order("year"),
-    supabase.from("savings_entries").select("goal_id, grams, occurred_on").not("grams", "is", null),
+    supabase.from("savings_entries").select("goal_id, amount, grams, occurred_on, opening").gte("occurred_on", `${today().slice(0, 4)}-01-01`),
   ]);
 
   const transactions = tx.data ?? [];

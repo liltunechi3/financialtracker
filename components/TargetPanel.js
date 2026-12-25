@@ -32,14 +32,14 @@ export default function TargetPanel({ progress: p }) {
         )}
         {s && (
           <div>
-            <div className="row-lite"><b>Tabungan & investasi</b><span><b>{rupiah(s.value)}</b> <span className="muted">/ {rupiah(s.target)}</span></span></div>
+            <div className="row-lite"><b>Tabungan</b><span><b>{rupiah(s.value)}</b> <span className="muted">/ {rupiah(s.target)}</span></span></div>
             <div className="bar"><i style={bar(s.pct)} /></div>
             {s.remaining === 0
               ? <div className="pos small">Target tabungan tercapai</div>
               : p.monthsLeft === 0
                 ? <div className="neg small">Tahun target sudah lewat, kurang {rupiah(s.remaining)}</div>
                 : <div className="muted small">perlu {rupiah(s.perMonth)} per bulan · {p.monthsLeft} bulan lagi</div>}
-            <div className="muted small">{s.pct}% · total saldo semua tabungan & investasi, termasuk emas</div>
+            <div className="muted small">{s.pct}% · setoran bersih {p.year}, termasuk beli emas{!p.started ? " · mulai dihitung 1 Januari, dari Rp 0" : ""}</div>
           </div>
         )}
       </div>

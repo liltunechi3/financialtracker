@@ -26,21 +26,35 @@ test("monthsLeft: sebelum, selama, dan sesudah tahun target", () => {
   assert.equal(monthsLeft(2027, "2028-01-01"), 0);
 });
 
-test("sebelum tahun target: emas 0 gram, perlu 0,833 gram per bulan, total tabungan = nilai sekarang", () => {
+test("sebelum tahun target: emas 0 gram dan tabungan Rp 0; saldo yang sudah ada tidak dihitung", () => {
   const p = targetProgress(target, goals, [], "2026-12-25");
   assert.equal(p.started, false);
   assert.deepEqual([p.gold.bought, p.gold.remaining, p.gold.pct, p.gold.behind], [0, 10, 0, 0]);
   assert.equal(p.gold.perMonth, 0.833);
-  assert.equal(p.savings.value, 17180000 + 10000000 + 1500000);
-  assert.equal(p.savings.remaining, 71320000);
-  assert.equal(p.savings.pct, 29);
-  assert.equal(p.savings.perMonth, Math.ceil(71320000 / 12));
+  assert.deepEqual([p.savings.value, p.savings.remaining, p.savings.pct], [0, 100000000, 0]);
+  assert.equal(p.savings.perMonth, Math.ceil(100000000 / 12));
+});
+
+test("tabungan = setoran bersih di tahun target: tarik mengurangi, saldo awal dan tahun lain diabaikan", () => {
+  const entries = [
+    { goal_id: "saham", amount: 5000000, occurred_on: "2027-01-05" },
+    { goal_id: "emas", amount: 2700000, grams: 1, occurred_on: "2027-01-10" },
+    { goal_id: "cash", amount: -1000000, occurred_on: "2027-02-01" },                 // tarik
+    { goal_id: "cash", amount: 8000000, occurred_on: "2027-02-02", opening: true },   // saldo awal
+    { goal_id: "saham", amount: 9000000, occurred_on: "2026-12-30" },                 // tahun lain
+  ];
+  const p = targetProgress(target, goals, entries, "2027-03-01");
+  assert.equal(p.savings.value, 5000000 + 2700000 - 1000000);
+  assert.equal(p.savings.remaining, 100000000 - 6700000);
+  assert.equal(p.savings.pct, 7);
+  assert.equal(p.savings.perMonth, Math.ceil((100000000 - 6700000) / 10));
 });
 
 test("emas hanya menghitung pembelian bersih di tahun target pada tabungan emas", () => {
   const entries = [
     { goal_id: "emas", grams: 1, occurred_on: "2027-01-10" },
     { goal_id: "emas", grams: 0.5, occurred_on: "2027-02-10" },
+    { goal_id: "emas", grams: 3, occurred_on: "2027-02-11", opening: true }, // saldo awal tidak dihitung
     { goal_id: "emas", grams: -0.5, occurred_on: "2027-03-01" },   // jual
     { goal_id: "emas", grams: 2, occurred_on: "2026-11-01" },      // tahun lain, diabaikan
     { goal_id: "saham", grams: 5, occurred_on: "2027-02-01" },     // bukan emas, diabaikan
@@ -63,7 +77,7 @@ test("status di jalur vs tertinggal memakai bulan yang sudah penuh berlalu", () 
 
 test("target tercapai atau tahun lewat: sisa tidak negatif", () => {
   const rich = [{ id: "e", kind: "emas", saved_amount: 150000000, current_value: null }];
-  const p = targetProgress(target, rich, [{ goal_id: "e", grams: 12, occurred_on: "2027-05-01" }], "2028-01-05");
+  const p = targetProgress(target, rich, [{ goal_id: "e", amount: 150000000, grams: 12, occurred_on: "2027-05-01" }], "2028-01-05");
   assert.equal(p.gold.remaining, 0);
   assert.equal(p.savings.remaining, 0);
   assert.equal(p.gold.perMonth, 0);

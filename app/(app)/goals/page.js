@@ -15,7 +15,7 @@ export default async function Goals() {
     supabase.from("savings_entries").select("id, goal_id, amount, note, occurred_on, grams")
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(300),
     supabase.from("year_targets").select("id, year, gold_grams, savings_amount").order("year"),
-    supabase.from("savings_entries").select("goal_id, grams, occurred_on").not("grams", "is", null),
+    supabase.from("savings_entries").select("goal_id, amount, grams, occurred_on, opening").gte("occurred_on", `${today().slice(0, 4)}-01-01`),
   ]);
   const rows = goals.data ?? [];
   const targetRows = targets.data ?? [];
@@ -43,10 +43,10 @@ export default async function Goals() {
         <form action={saveTarget} className="form">
           <input name="year" inputMode="numeric" defaultValue={active?.year ?? thisYear} aria-label="Tahun" style={{ maxWidth: 110 }} required />
           <input name="gold_grams" inputMode="decimal" placeholder="Emas (gram)" defaultValue={active?.gold_grams ?? ""} />
-          <input name="savings_amount" inputMode="numeric" placeholder="Total tabungan & investasi (Rp)" defaultValue={active?.savings_amount ?? ""} />
+          <input name="savings_amount" inputMode="numeric" placeholder="Target tabungan setahun (Rp)" defaultValue={active?.savings_amount ?? ""} />
           <button>Simpan target</button>
         </form>
-        <p className="muted small" style={{ marginTop: 8 }}>Emas dihitung dari pembelian di tahun itu (mulai 0 gram). Total tabungan dihitung dari semua tabungan & investasi, termasuk emas. Mengisi tahun yang sama memperbarui targetnya.</p>
+        <p className="muted small" style={{ marginTop: 8 }}>Emas dihitung dari gram yang dibeli di tahun itu (mulai 0 gram). Tabungan dihitung dari setoran bersih sepanjang tahun itu (setor dikurangi tarik, termasuk beli emas); saldo awal dan naik-turun harga tidak dihitung. Mengisi tahun yang sama memperbarui targetnya.</p>
         {targetRows.map((t) => (
           <div key={t.id} className="row-lite" style={{ marginTop: 8 }}>
             <span className="muted">{t.year}: {t.gold_grams ? gram(t.gold_grams) : "—"} emas · {t.savings_amount ? rupiah(t.savings_amount) : "—"}</span>
