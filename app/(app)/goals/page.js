@@ -1,45 +1,101 @@
 import { createClient } from "@/lib/supabase/server";
-import { addGoal, depositGoal, deleteGoal } from "@/lib/actions";
-import { rupiah } from "@/lib/format";
+import { addGoal, moveGoal, setGoalValue, deleteGoal } from "@/lib/actions";
+import Icon from "@/components/Icon";
+import { rupiah, SAVING_KINDS, kindOf } from "@/lib/format";
+import { savingsSummary, savingValue } from "@/lib/dashboard";
 
 export const dynamic = "force-dynamic";
 
 export default async function Goals() {
-  const { data } = await createClient().from("goals").select("*").order("created_at");
+  const supabase = createClient();
+  const [goals, entries] = await Promise.all([
+    supabase.from("goals").select("*").order("created_at"),
+    supabase.from("savings_entries").select("id, goal_id, amount, note, occurred_on")
+      .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(300),
+  ]);
+  const rows = goals.data ?? [];
+  const sum = savingsSummary(rows);
+  const historyOf = (id) => (entries.data ?? []).filter((e) => e.goal_id === id).slice(0, 3);
 
   return (
     <>
-      <h1>Tujuan tabungan</h1>
+      <h1>Tabungan & investasi</h1>
+
+      <section className="cards">
+        <div className="card"><span>Total nilai</span><b>{rupiah(sum.value)}</b></div>
+        <div className="card"><span>Total setoran</span><b>{rupiah(sum.deposited)}</b></div>
+        {sum.gain !== null && (
+          <div className="card"><span>Untung / rugi</span><b className={sum.gain >= 0 ? "pos" : "neg"}>{sum.gain >= 0 ? "+" : "−"}{rupiah(Math.abs(sum.gain))}</b></div>
+        )}
+      </section>
+
       <form action={addGoal} className="panel form">
-        <input name="name" placeholder="Nama tujuan (mis. Dana darurat)" required />
-        <input name="target_amount" inputMode="numeric" placeholder="Target (Rp)" required />
-        <input name="saved_amount" inputMode="numeric" placeholder="Sudah terkumpul (Rp)" />
-        <input name="deadline" type="date" />
-        <button>Buat</button>
+        <input name="name" placeholder="Nama (mis. Emas Antam, BBCA, Dana darurat)" required />
+        <select name="kind" defaultValue="dana_darurat" aria-label="Jenis">
+          {SAVING_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+        </select>
+        <input name="saved_amount" inputMode="numeric" placeholder="Saldo awal (Rp)" />
+        <input name="target_amount" inputMode="numeric" placeholder="Target (opsional)" />
+        <input name="deadline" type="date" aria-label="Tenggat (opsional)" />
+        <button>Tambah</button>
       </form>
-      <section className="panel">
-        {(data ?? []).length === 0 && <p className="muted">Belum ada tujuan.</p>}
-        {(data ?? []).map((g) => {
-          const pct = Math.round((g.saved_amount / g.target_amount) * 100);
-          return (
-            <div key={g.id} className="bar-wrap">
-              <div className="row">
-                <span><b>{g.name}</b>{g.deadline ? ` · target ${g.deadline}` : ""}</span>
-                <form action={deleteGoal}><input type="hidden" name="id" value={g.id} /><button className="ghost">Hapus</button></form>
-              </div>
-              <div className="bar"><i style={{ width: `${Math.min(pct, 100)}%` }} /></div>
-              <div className="row">
-                <span className="muted">{rupiah(g.saved_amount)} dari {rupiah(g.target_amount)} ({pct}%)</span>
-                <form action={depositGoal} className="inline">
-                  <input type="hidden" name="id" value={g.id} />
-                  <input name="amount" inputMode="numeric" placeholder="Setor (Rp)" required />
-                  <button>Setor</button>
-                </form>
+
+      {rows.length === 0 && <section className="panel"><p className="muted">Belum ada tabungan atau investasi.</p></section>}
+      {rows.map((g) => {
+        const k = kindOf(g.kind);
+        const value = Number(savingValue(g));
+        const gain = g.current_value != null ? Number(g.current_value) - Number(g.saved_amount) : null;
+        const pct = g.target_amount ? Math.round((value / g.target_amount) * 100) : null;
+        return (
+          <section key={g.id} className="panel">
+            <div className="asset">
+              <span className="chip"><Icon name={k.icon} /></span>
+              <div className="grow">
+                <div className="row-lite">
+                  <span><b>{g.name}</b> <span className="muted">· {k.label}{g.deadline ? ` · tenggat ${g.deadline}` : ""}</span></span>
+                  <form action={deleteGoal}><input type="hidden" name="id" value={g.id} /><button className="ghost small">Hapus</button></form>
+                </div>
+                <div className="asset-value">
+                  <b className="big">{rupiah(value)}</b>
+                  {gain !== null && <span className={gain >= 0 ? "pos" : "neg"}>{gain >= 0 ? "▲ +" : "▼ −"}{rupiah(Math.abs(gain))} dari setoran {rupiah(g.saved_amount)}</span>}
+                  {gain === null && <span className="muted">total setoran</span>}
+                </div>
+                {pct !== null && (
+                  <>
+                    <div className="bar"><i style={{ width: `${Math.min(pct, 100)}%` }} /></div>
+                    <div className="muted small">{pct}% dari target {rupiah(g.target_amount)}</div>
+                  </>
+                )}
               </div>
             </div>
-          );
-        })}
-      </section>
+
+            <div className="actions">
+              <form action={moveGoal} className="inline">
+                <input type="hidden" name="id" value={g.id} />
+                <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
+                <button name="direction" value="deposit">Setor</button>
+                <button name="direction" value="withdraw" className="ghost">Tarik</button>
+              </form>
+              <form action={setGoalValue} className="inline">
+                <input type="hidden" name="id" value={g.id} />
+                <input name="current_value" inputMode="numeric" placeholder="Nilai sekarang (Rp)" defaultValue={g.current_value ?? ""} />
+                <button className="ghost">Perbarui nilai</button>
+              </form>
+            </div>
+
+            {historyOf(g.id).length > 0 && (
+              <ul className="history">
+                {historyOf(g.id).map((e) => (
+                  <li key={e.id}>
+                    <span className="muted">{e.occurred_on}{e.note ? ` · ${e.note}` : ""}</span>
+                    <b className={e.amount > 0 ? "pos" : "neg"}>{e.amount > 0 ? "+" : "−"}{rupiah(Math.abs(e.amount))}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
     </>
   );
 }

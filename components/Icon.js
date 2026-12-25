@@ -14,6 +14,15 @@ const paths = {
   out: "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9",
   up: "M7 17L17 7M8 7h9v9",
   down: "M7 7l10 10M17 8v9H8",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z",
+  gold: "M12 6c4.4 0 8 1 8 2.5S16.4 11 12 11 4 10 4 8.5 7.6 6 12 6zM4 8.5v4C4 14 7.6 15 12 15s8-1 8-2.5v-4M4 12.5v4C4 18 7.6 19 12 19s8-1 8-2.5v-4",
+  candle: "M7 4v16M17 4v16M5 8h4v6H5zM15 6h4v9h-4z",
+  layers: "M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 018 0v3",
+  spark: "M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3z",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  chevL: "M15 6l-6 6 6 6",
+  chevR: "M9 6l6 6-6 6",
 };
 
 export default function Icon({ name, size = 18 }) {

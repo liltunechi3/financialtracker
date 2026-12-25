@@ -19,10 +19,10 @@ export default async function LoanDetail({ params }) {
     <>
       <h1>{loan.name}</h1>
       <section className="cards">
-        <div className="card"><span>Total dibayar</span><b>{rupiah(sum("amount"))}</b></div>
-        <div className="card"><span>Total bunga</span><b>{rupiah(sum("interest_part"))}</b></div>
-        <div className="card"><span>Sisa pokok</span><b>{rupiah(sum("principal_part", unpaid))}</b></div>
+        <div className="card"><span>Sisa cicilan</span><b>{rows.filter(unpaid).length} dari {rows.length} bulan</b></div>
         <div className="card"><span>Sisa tagihan</span><b>{rupiah(sum("amount", unpaid))}</b></div>
+        <div className="card"><span>Sisa pokok</span><b>{rupiah(sum("principal_part", unpaid))}</b></div>
+        <div className="card"><span>Total bunga</span><b>{rupiah(sum("interest_part"))}</b></div>
       </section>
 
       <section className="panel">
