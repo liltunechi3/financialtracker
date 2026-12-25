@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { createLoan } from "@/lib/actions";
-import { rupiah, today } from "@/lib/format";
+import { rupiah, today, daysUntil } from "@/lib/format";
+import { loanStats } from "@/lib/loans";
 
 export const dynamic = "force-dynamic";
 
@@ -9,18 +10,20 @@ export default async function Loans() {
   const supabase = createClient();
   const [loans, inst] = await Promise.all([
     supabase.from("loans").select("*").order("created_at"),
-    supabase.from("loan_installments").select("loan_id, principal_part, paid_on"),
+    supabase.from("loan_installments").select("id, loan_id, installment_no, due_date, amount, principal_part, paid_on"),
   ]);
-  const stat = {};
-  (inst.data ?? []).forEach((i) => {
-    const s = (stat[i.loan_id] ??= { left: 0, paid: 0, total: 0 });
-    s.total++;
-    if (i.paid_on) s.paid++; else s.left += Number(i.principal_part);
-  });
+  const { items, totals } = loanStats(loans.data ?? [], inst.data ?? []);
 
   return (
     <>
-      <h1>Pinjaman & cicilan</h1>
+      <h1>Cicilan & pinjaman</h1>
+
+      <section className="cards">
+        <div className="card"><span>Tagihan bulan ini</span><b>{rupiah(totals.monthly)}</b></div>
+        <div className="card"><span>Total sisa tagihan</span><b>{rupiah(totals.remainingAmount)}</b></div>
+        <div className="card"><span>Sisa pokok utang</span><b>{rupiah(totals.remainingPrincipal)}</b></div>
+      </section>
+
       <form action={createLoan} className="panel form">
         <input name="name" placeholder="Nama (mis. KPR, Motor, Paylater)" required />
         <input name="lender" placeholder="Pemberi pinjaman (opsional)" />
@@ -37,16 +40,25 @@ export default async function Loans() {
       </form>
 
       <section className="panel">
-        {(loans.data ?? []).length === 0 && <p className="muted">Belum ada pinjaman.</p>}
-        {(loans.data ?? []).map((l) => {
-          const s = stat[l.id] ?? { left: 0, paid: 0, total: l.tenor_months };
+        {items.length === 0 && <p className="muted">Belum ada pinjaman.</p>}
+        {items.map((s) => {
+          const l = s.loan;
+          const done = s.remainingCount === 0;
+          const d = s.next ? daysUntil(s.next.due_date) : null;
           return (
             <Link key={l.id} href={`/loans/${l.id}`} className="row linkrow">
               <div>
                 <b>{l.name}</b>{l.lender ? ` · ${l.lender}` : ""}
-                <div className="muted">{s.paid}/{s.total} cicilan · {l.annual_rate}% {l.method === "flat" ? "flat" : "anuitas"}</div>
+                <div className="muted">
+                  {done ? "Lunas" : <>sisa <b>{s.remainingCount} bulan</b> dari {s.total} · {l.annual_rate}% {l.method === "flat" ? "flat" : "anuitas"}</>}
+                </div>
+                {!done && (
+                  <div className={d < 0 ? "neg small" : d <= 3 ? "warn small" : "muted small"}>
+                    cicilan berikutnya {rupiah(s.next.amount)} · {d < 0 ? `terlambat ${-d} hari` : d === 0 ? "hari ini" : `${d} hari lagi`}
+                  </div>
+                )}
               </div>
-              <div className="right"><b>{rupiah(s.left)}</b><span className="muted">sisa pokok</span></div>
+              <div className="right"><b>{rupiah(s.remainingAmount)}</b><span className="muted">sisa tagihan</span></div>
             </Link>
           );
         })}

@@ -4,11 +4,11 @@ import { logout } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
 
 const links = [
-  ["/dashboard", "Ringkasan", "home"],
+  ["/dashboard", "Dashboard", "home"],
   ["/transactions", "Transaksi", "list"],
   ["/budgets", "Budget", "pie"],
-  ["/goals", "Tabungan", "target"],
-  ["/loans", "Pinjaman", "bank"],
+  ["/goals", "Tabungan", "piggy"],
+  ["/loans", "Cicilan", "bank"],
 ];
 
 export default async function AppLayout({ children }) {
@@ -18,12 +18,17 @@ export default async function AppLayout({ children }) {
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand"><span className="chip"><Icon name="trend" /></span><strong>FinTrack</strong></div>
+        <div className="brand">FinTrack</div>
         <nav className="menu">
           {links.map(([href, label, icon]) => (
             <Link key={href} href={href}><Icon name={icon} />{label}</Link>
           ))}
         </nav>
+        <div className="promo">
+          <b>Catat cepat</b>
+          <p>Biar pengeluaran hari ini tidak lupa.</p>
+          <Link href="/transactions" className="promo-btn">+ Transaksi</Link>
+        </div>
         <div className="me">
           <span className="avatar">{email.slice(0, 1).toUpperCase()}</span>
           <span className="email">{email}</span>
