@@ -147,6 +147,16 @@ label { color:var(--muted); font-size:13px; display:inline-flex; align-items:cen
 }
 
 /* target tahunan */
-.targets { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+.targets { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:28px; }
 @media (max-width:760px) { .targets { grid-template-columns:1fr; gap:20px; } }
 .targets .row-lite { flex-wrap:wrap; row-gap:2px; }
+
+/* halaman target */
+.titem .row-lite { align-items:baseline; }
+.actions-row { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-top:14px; }
+.inline-form { display:flex; flex-wrap:wrap; gap:8px; }
+.tform .k-goal, .tform .k-savings, .tform .k-manual { display:none; }
+.tform:has(option[value="goal"]:checked) .k-goal,
+.tform:has(option[value="savings"]:checked) .k-savings,
+.tform:has(option[value="manual"]:checked) .k-manual { display:revert; }
+.hints { margin:12px 0 0; padding-left:18px; display:grid; gap:4px; }

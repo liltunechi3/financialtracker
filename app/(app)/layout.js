@@ -9,6 +9,7 @@ const links = [
   ["/budgets", "Budget", "pie"],
   ["/bills", "Tagihan", "calendar"],
   ["/goals", "Tabungan", "piggy"],
+  ["/targets", "Target", "target"],
   ["/loans", "Cicilan", "bank"],
 ];
 

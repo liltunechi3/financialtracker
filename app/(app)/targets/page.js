@@ -1,0 +1,77 @@
+import { createClient } from "@/lib/supabase/server";
+import { addTarget, setTargetProgress, deleteTarget } from "@/lib/actions";
+import { TargetItem } from "@/components/TargetPanel";
+import { today } from "@/lib/format";
+import { TARGET_KINDS, targetProgress, earliestNeeded } from "@/lib/targets";
+
+export const dynamic = "force-dynamic";
+
+export default async function Targets() {
+  const supabase = createClient();
+  const [targets, goals] = await Promise.all([
+    supabase.from("targets").select("*").order("year").order("created_at"),
+    supabase.from("goals").select("id, name, kind, saved_amount, current_value").order("created_at"),
+  ]);
+  const rows = targets.data ?? [];
+  const goalRows = goals.data ?? [];
+  const now = today();
+  const { data: entries } = await supabase.from("savings_entries")
+    .select("goal_id, amount, grams, occurred_on, opening").gte("occurred_on", earliestNeeded(rows, now));
+  const year = Number(now.slice(0, 4));
+
+  return (
+    <>
+      <h1>Target</h1>
+
+      {rows.length === 0 && (
+        <section className="panel"><p className="muted">Belum ada target. Tambahkan di bawah, mis. emas 10 gram, tabungan Rp 100 jt, atau dana darurat.</p></section>
+      )}
+
+      {rows.map((t) => {
+        const p = targetProgress(t, goalRows, entries ?? [], now);
+        return (
+          <section key={t.id} className="panel">
+            <TargetItem p={p} />
+            <div className="actions-row">
+              {t.kind === "manual" && (
+                <form action={setTargetProgress} className="inline-form">
+                  <input type="hidden" name="id" value={t.id} />
+                  <input name="current_value" inputMode="decimal" placeholder={`Progres sekarang (${t.unit})`} aria-label="Progres sekarang" required />
+                  <button>Perbarui progres</button>
+                </form>
+              )}
+              <form action={deleteTarget}><input type="hidden" name="id" value={t.id} /><button className="ghost small">Hapus</button></form>
+            </div>
+          </section>
+        );
+      })}
+
+      <section className="panel">
+        <div className="panel-head"><h2>Tambah target</h2></div>
+        <form action={addTarget} className="form tform">
+          <select name="kind" defaultValue="gold" aria-label="Jenis target">
+            {TARGET_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+          </select>
+          <input name="name" placeholder="Nama (mis. Dana darurat, Baca buku)" aria-label="Nama" />
+          <input name="target_value" inputMode="decimal" placeholder="Target (gram, Rp, atau jumlah)" aria-label="Target" required />
+          <input name="year" inputMode="numeric" defaultValue={year} aria-label="Tahun" style={{ maxWidth: 110 }} required />
+          <select name="goal_id" className="k-goal" defaultValue="" aria-label="Tabungan">
+            <option value="" disabled>Pilih tabungan…</option>
+            {goalRows.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+          <input name="start_value" inputMode="numeric" className="k-savings" placeholder="Tabungan saat mulai (Rp)" aria-label="Tabungan saat mulai" />
+          <input name="start_on" type="date" className="k-savings" defaultValue={now} aria-label="Tanggal mulai" />
+          <input name="unit" className="k-manual" placeholder="Satuan (mis. buku, kg; kosong = Rp)" aria-label="Satuan" />
+          <input name="current_value" inputMode="decimal" className="k-manual" placeholder="Progres sekarang" aria-label="Progres sekarang" />
+          <button>Tambah</button>
+        </form>
+        <ul className="muted small hints">
+          <li><b>Emas (gram):</b> gram yang dibeli sepanjang tahun itu, mulai dari 0. Isi gram saat Setor di menu Tabungan.</li>
+          <li><b>Total tabungan:</b> saldo "tabungan saat mulai" pada tanggal itu, ditambah setoran bersih sesudahnya. Kosongkan untuk mulai dari Rp 0 pada 1 Januari.</li>
+          <li><b>Satu tabungan:</b> mengikuti saldo satu item di menu Tabungan, mis. dana darurat.</li>
+          <li><b>Target lain:</b> progresnya kamu isi sendiri, dengan satuan bebas.</li>
+        </ul>
+      </section>
+    </>
+  );
+}
