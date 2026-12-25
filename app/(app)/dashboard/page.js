@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import DashboardView from "@/components/DashboardView";
 import { summarize, sixMonthsAgoStart, parseMonth, monthRange, budgetUsage, savingsSummary } from "@/lib/dashboard";
 import { loanStats } from "@/lib/loans";
+import { billsForMonth } from "@/lib/bills";
+import { today } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +12,7 @@ export default async function Dashboard({ searchParams }) {
   const ref = parseMonth(searchParams?.month);
   const { from, to } = monthRange(ref);
 
-  const [tx, budgets, goals, entries, loans, installments] = await Promise.all([
+  const [tx, budgets, goals, entries, loans, installments, bills, billPays] = await Promise.all([
     supabase.from("transactions").select("id, type, amount, category, note, occurred_on")
       .gte("occurred_on", sixMonthsAgoStart(ref)).lt("occurred_on", to)
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
@@ -19,6 +21,8 @@ export default async function Dashboard({ searchParams }) {
     supabase.from("savings_entries").select("amount").gte("occurred_on", from).lt("occurred_on", to),
     supabase.from("loans").select("id, name").order("created_at"),
     supabase.from("loan_installments").select("id, loan_id, installment_no, due_date, amount, principal_part, paid_on"),
+    supabase.from("recurring_bills").select("id, name, amount, category, due_day, start_month").order("created_at"),
+    supabase.from("bill_payments").select("bill_id, month, amount, paid_on").eq("month", from),
   ]);
 
   const transactions = tx.data ?? [];
@@ -32,6 +36,7 @@ export default async function Dashboard({ searchParams }) {
       goals={goalRows}
       savings={savingsSummary(goalRows, entries.data ?? [])}
       loans={loanStats(loans.data ?? [], installments.data ?? [])}
+      bills={billsForMonth(bills.data ?? [], billPays.data ?? [], ref, today())}
       recent={transactions.filter((t) => t.occurred_on >= from).slice(0, 6)}
       month={ref}
     />

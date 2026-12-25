@@ -7,6 +7,7 @@ const links = [
   ["/dashboard", "Dashboard", "home"],
   ["/transactions", "Transaksi", "list"],
   ["/budgets", "Budget", "pie"],
+  ["/bills", "Tagihan", "calendar"],
   ["/goals", "Tabungan", "piggy"],
   ["/loans", "Cicilan", "bank"],
 ];
