@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import MonthPicker from "@/components/MonthPicker";
+import BillsList from "@/components/BillsList";
 import { Bars, Ring } from "@/components/charts";
 import { rupiah, daysUntil, kindOf } from "@/lib/format";
 import { savingValue, keyOf } from "@/lib/dashboard";
@@ -28,7 +29,7 @@ function Stat({ label, value, dark, children }) {
 
 const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "");
 
-export default function DashboardView({ s, usage, goals, savings, loans, recent, month, canPay = true }) {
+export default function DashboardView({ s, usage, goals, savings, loans, bills, recent, month, canPay = true }) {
   const top = s.topCategory;
   const top3 = s.categories.slice(0, 3).reduce((a, c) => a + c.share, 0);
   const limitBy = Object.fromEntries(usage.rows.map((r) => [r.category, r]));
@@ -173,6 +174,18 @@ export default function DashboardView({ s, usage, goals, savings, loans, recent,
           })}
         </section>
       </div>
+
+      <section className="panel">
+        <div className="panel-head"><h2>Tagihan rutin</h2><Link href={`/bills?month=${keyOf(month)}`}>Kelola</Link></div>
+        {bills.rows.length === 0 ? <p className="muted">Belum ada tagihan rutin untuk bulan ini. <Link href={`/bills?month=${keyOf(month)}`}>Tambah</Link></p> : (
+          <>
+            <div className="muted small loan-total">
+              Belum dibayar <b>{rupiah(bills.remaining)}</b> dari {rupiah(bills.total)} · {bills.unpaidCount} tagihan
+            </div>
+            <BillsList rows={bills.rows} month={month} canPay={canPay} />
+          </>
+        )}
+      </section>
 
       <section className="panel">
         <div className="panel-head"><h2>Transaksi terbaru</h2><Link href="/transactions">Lihat semua</Link></div>
