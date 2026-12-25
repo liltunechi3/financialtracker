@@ -30,7 +30,7 @@ function Stat({ label, value, dark, children }) {
 
 const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "");
 
-export default function DashboardView({ s, usage, goals, savings, loans, bills, target, recent, month, canPay = true }) {
+export default function DashboardView({ s, usage, goals, savings, loans, bills, targets = [], recent, month, canPay = true }) {
   const top = s.topCategory;
   const top3 = s.categories.slice(0, 3).reduce((a, c) => a + c.share, 0);
   const limitBy = Object.fromEntries(usage.rows.map((r) => [r.category, r]));
@@ -60,7 +60,7 @@ export default function DashboardView({ s, usage, goals, savings, loans, bills, 
         </Stat>
       </section>
 
-      {target && <TargetPanel progress={target} />}
+      {targets.length > 0 && <TargetPanel items={targets} />}
 
       <div className="grid-2">
         <section className="panel">

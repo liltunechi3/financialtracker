@@ -1,26 +1,19 @@
 import { createClient } from "@/lib/supabase/server";
-import { addGoal, moveGoal, setGoalValue, deleteGoal, saveTarget, deleteTarget } from "@/lib/actions";
-import TargetPanel from "@/components/TargetPanel";
+import { addGoal, moveGoal, setGoalValue, deleteGoal } from "@/lib/actions";
 import Icon from "@/components/Icon";
-import { rupiah, gram, today, SAVING_KINDS, kindOf } from "@/lib/format";
+import { rupiah, gram, SAVING_KINDS, kindOf } from "@/lib/format";
 import { savingsSummary, savingValue } from "@/lib/dashboard";
-import { targetProgress } from "@/lib/targets";
 
 export const dynamic = "force-dynamic";
 
 export default async function Goals() {
   const supabase = createClient();
-  const [goals, entries, targets, goldEntries] = await Promise.all([
+  const [goals, entries] = await Promise.all([
     supabase.from("goals").select("*").order("created_at"),
     supabase.from("savings_entries").select("id, goal_id, amount, note, occurred_on, grams")
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(300),
-    supabase.from("year_targets").select("id, year, gold_grams, savings_amount, savings_start, savings_start_on").order("year"),
-    supabase.from("savings_entries").select("goal_id, amount, grams, occurred_on, opening").gte("occurred_on", `${today().slice(0, 4)}-01-01`),
   ]);
   const rows = goals.data ?? [];
-  const targetRows = targets.data ?? [];
-  const thisYear = Number(today().slice(0, 4));
-  const active = targetRows.find((t) => t.year >= thisYear);
   const sum = savingsSummary(rows);
   const historyOf = (id) => (entries.data ?? []).filter((e) => e.goal_id === id).slice(0, 3);
 
@@ -34,27 +27,6 @@ export default async function Goals() {
         {sum.gain !== null && (
           <div className="card"><span>Untung / rugi</span><b className={sum.gain >= 0 ? "pos" : "neg"}>{sum.gain >= 0 ? "+" : "−"}{rupiah(Math.abs(sum.gain))}</b></div>
         )}
-      </section>
-
-      {active && <TargetPanel progress={targetProgress(active, rows, goldEntries.data ?? [], today())} />}
-
-      <section className="panel">
-        <div className="panel-head"><h2>Target tahunan</h2></div>
-        <form action={saveTarget} className="form">
-          <input name="year" inputMode="numeric" defaultValue={active?.year ?? thisYear} aria-label="Tahun" style={{ maxWidth: 110 }} required />
-          <input name="gold_grams" inputMode="decimal" placeholder="Emas (gram)" defaultValue={active?.gold_grams ?? ""} />
-          <input name="savings_amount" inputMode="numeric" placeholder="Target tabungan (Rp)" defaultValue={active?.savings_amount ?? ""} />
-          <input name="savings_start" inputMode="numeric" placeholder="Tabungan saat mulai (Rp)" defaultValue={active?.savings_start || ""} />
-          <input name="savings_start_on" type="date" aria-label="Tanggal mulai" defaultValue={active?.savings_start_on ?? today()} />
-          <button>Simpan target</button>
-        </form>
-        <p className="muted small" style={{ marginTop: 8 }}>Emas dihitung dari gram yang dibeli di tahun itu (mulai 0 gram). Tabungan dihitung dari saldo "tabungan saat mulai" pada tanggal itu, ditambah setoran bersih sesudahnya (setor dikurangi tarik, termasuk beli emas); naik-turun harga sesudah tanggal mulai tidak dihitung. Kosongkan saldo mulai untuk menghitung dari Rp 0 pada 1 Januari. Mengisi tahun yang sama memperbarui targetnya.</p>
-        {targetRows.map((t) => (
-          <div key={t.id} className="row-lite" style={{ marginTop: 8 }}>
-            <span className="muted">{t.year}: {t.gold_grams ? gram(t.gold_grams) : "—"} emas · {t.savings_amount ? rupiah(t.savings_amount) : "—"}</span>
-            <form action={deleteTarget}><input type="hidden" name="id" value={t.id} /><button className="ghost small">Hapus</button></form>
-          </div>
-        ))}
       </section>
 
       <form action={addGoal} className="panel form">
