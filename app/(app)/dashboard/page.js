@@ -24,7 +24,7 @@ export default async function Dashboard({ searchParams }) {
     supabase.from("loan_installments").select("id, loan_id, installment_no, due_date, amount, principal_part, paid_on"),
     supabase.from("recurring_bills").select("id, name, amount, category, due_day, start_month").order("created_at"),
     supabase.from("bill_payments").select("bill_id, month, amount, paid_on").eq("month", from),
-    supabase.from("year_targets").select("year, gold_grams, savings_amount").order("year"),
+    supabase.from("year_targets").select("year, gold_grams, savings_amount, savings_start, savings_start_on").order("year"),
     supabase.from("savings_entries").select("goal_id, amount, grams, occurred_on, opening").gte("occurred_on", `${today().slice(0, 4)}-01-01`),
   ]);
 

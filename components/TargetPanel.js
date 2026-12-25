@@ -39,7 +39,11 @@ export default function TargetPanel({ progress: p }) {
               : p.monthsLeft === 0
                 ? <div className="neg small">Tahun target sudah lewat, kurang {rupiah(s.remaining)}</div>
                 : <div className="muted small">perlu {rupiah(s.perMonth)} per bulan · {p.monthsLeft} bulan lagi</div>}
-            <div className="muted small">{s.pct}% · setoran bersih {p.year}, termasuk beli emas{!p.started ? " · mulai dihitung 1 Januari, dari Rp 0" : ""}</div>
+            <div className="muted small">
+              {s.pct}% · {s.start > 0
+                ? `mulai ${rupiah(s.start)}${s.startOn ? ` (${s.startOn})` : ""}, ditambah setoran bersih sesudahnya, termasuk beli emas`
+                : `setoran bersih ${p.year}, termasuk beli emas`}
+            </div>
           </div>
         )}
       </div>
