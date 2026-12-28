@@ -17,7 +17,7 @@ export default async function Dashboard({ searchParams }) {
   const { from, to } = monthRange(ref);
   await syncAutomations(supabase, today());
 
-  const [tx, budgets, goals, entries, loans, installments, bills, billPays, targets, pend] = await Promise.all([
+  const [tx, budgets, goals, entries, loans, installments, bills, billPays, targets, pend, srcBal] = await Promise.all([
     supabase.from("transactions").select("id, type, amount, category, note, occurred_on").eq("status", "posted")
       .gte("occurred_on", sixMonthsAgoStart(ref)).lt("occurred_on", to)
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
@@ -30,6 +30,7 @@ export default async function Dashboard({ searchParams }) {
     supabase.from("bill_payments").select("bill_id, month, amount, paid_on").eq("month", from),
     supabase.from("targets").select("*").order("year").order("created_at"),
     supabase.from("transactions").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("wallet_balances").select("balance"),
   ]);
 
   const transactions = tx.data ?? [];
@@ -54,6 +55,7 @@ export default async function Dashboard({ searchParams }) {
       recent={transactions.filter((t) => t.occurred_on >= from).slice(0, 6)}
       month={ref}
       pending={pend.count ?? 0}
+      sources={{ count: (srcBal.data ?? []).length, total: (srcBal.data ?? []).reduce((a, w) => a + Number(w.balance || 0), 0) }}
       cells={calendarCells(ref, dailyTotals(transactions, ref), today())}
       progress={monthProgress(ref, today())}
       name={(user?.email ?? "").split("@")[0] || "kamu"}

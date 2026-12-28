@@ -12,11 +12,13 @@ export default async function Automations() {
   const supabase = createClient();
   const now = today();
   await syncAutomations(supabase, now);
-  const [autos, runs, pend] = await Promise.all([
+  const [autos, runs, pend, sources] = await Promise.all([
     supabase.from("automations").select("*").order("created_at"),
     supabase.from("automation_runs").select("automation_id, month"),
     supabase.from("transactions").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("wallets").select("id, name").order("created_at"),
   ]);
+  const sourceName = Object.fromEntries((sources.data ?? []).map((w) => [w.id, w.name]));
   const rows = autos.data ?? [];
   const pending = pend.count ?? 0;
 
@@ -39,7 +41,7 @@ export default async function Automations() {
             <span className="ico"><Icon name={iconOf(a.category)} size={20} /></span>
             <div className="mid">
               <div className="t">{a.name}</div>
-              <div className="s">{a.type === "income" ? "Pemasukan" : "Pengeluaran"} · tiap tgl {a.day_of_month}</div>
+              <div className="s">{a.type === "income" ? "Pemasukan" : "Pengeluaran"} · tiap tgl {a.day_of_month}{a.wallet_id && sourceName[a.wallet_id] ? ` · ${sourceName[a.wallet_id]}` : ""}</div>
               <div className="s">{a.active ? `berikutnya ${dayLabel(nextRun(a, runs.data ?? [], now))}` : "dijeda"}</div>
             </div>
             <div className="end">
@@ -58,6 +60,9 @@ export default async function Automations() {
             <input name="name" placeholder="Nama (mis. Gaji, Internet)" required />
             <select name="type" defaultValue="expense" aria-label="Jenis"><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select>
             <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
+            {(sources.data ?? []).length > 0 && (
+              <select name="wallet_id" defaultValue="" aria-label="Sumber"><option value="">Sumber utama</option>{sources.data.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
+            )}
             <select name="category" defaultValue="Lainnya" aria-label="Kategori">
               {[...new Set([...CATEGORIES.expense, ...CATEGORIES.income])].map((c) => <option key={c}>{c}</option>)}
             </select>
