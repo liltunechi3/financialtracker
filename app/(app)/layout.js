@@ -1,4 +1,5 @@
 import Link from "next/link";
+import LogoMark from "@/components/LogoMark";
 import Icon from "@/components/Icon";
 import { SideNav, Dock } from "@/components/Nav";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -7,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 function Logo() {
   return (
-    <Link href="/dashboard" className="logo"><i><Icon name="wallet" size={18} /></i>FinTrack</Link>
+    <Link href="/dashboard" className="logo"><i><LogoMark size={18} /></i>FinTrack</Link>
   );
 }
 

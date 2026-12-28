@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormState } from "react-dom";
-import Icon from "@/components/Icon";
+import LogoMark from "@/components/LogoMark";
 import { login, signup } from "@/lib/actions";
 
 export default function LoginPage() {
@@ -11,7 +11,7 @@ export default function LoginPage() {
 
   return (
     <main className="auth">
-      <div className="logo"><i><Icon name="wallet" size={18} /></i>FinTrack</div>
+      <div className="logo"><i><LogoMark size={18} /></i>FinTrack</div>
       <h1>Selamat datang</h1>
       <p className="lead">Masuk untuk melihat keuanganmu.</p>
       <form className="stack">
