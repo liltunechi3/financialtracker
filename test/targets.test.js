@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseGrams, parseNumber, monthsLeft, earliestNeeded, targetProgress } from "../lib/targets.js";
+import { parseGrams, parseNumber, targetAmount, monthsLeft, earliestNeeded, targetProgress } from "../lib/targets.js";
 
 const goals = [
   { id: "emas", name: "Emas", kind: "emas", saved_amount: 17180000, current_value: null },
@@ -123,4 +123,14 @@ test("tercapai atau tahun lewat: sisa tidak negatif dan perlu per bulan 0 atau s
   const late = targetProgress(sav, goals, [], "2028-02-01");
   assert.equal(late.monthsLeft, 0);
   assert.equal(late.perMonth, late.remaining);
+});
+
+test("targetAmount: angka baku dari kolom angka dibaca desimal, teks Indonesia tetap terbaca", () => {
+  assert.equal(targetAmount("1.125", "gram"), 1.125); // bukan 1125
+  assert.equal(targetAmount("62.5", "buku"), 62.5);
+  assert.equal(targetAmount("100000000", "Rp"), 100000000);
+  assert.equal(targetAmount("20000.3", "Rp"), 20000);   // rupiah dibulatkan
+  assert.equal(targetAmount("1.250.000", "Rp"), 1250000); // teks gaya Indonesia
+  assert.equal(targetAmount("62,5", "buku"), 62.5);
+  assert.equal(targetAmount("", "buku"), null);
 });

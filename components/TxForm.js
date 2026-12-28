@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import MoneyInput from "@/components/MoneyInput";
 
 // Form catat transaksi. Jenis "Tabungan" mengganti pilihan kategori dengan pilihan item tabungan
 // (dan kolom gram bila itemnya emas). Memilih kategori "Lainnya" memunculkan kolom tulis sendiri.
@@ -26,7 +27,7 @@ export default function TxForm({ action, goals, categories, sources = [], defaul
           <option value="saving">Tabungan</option>
         </select>
       )}
-      <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
+      <MoneyInput name="amount" placeholder="Jumlah (Rp)" required />
       {saving ? (
         goals.length === 0 ? (
           <select name="goal_id" aria-label="Tabungan" disabled><option>Belum ada item tabungan</option></select>
@@ -49,7 +50,7 @@ export default function TxForm({ action, goals, categories, sources = [], defaul
           {sources.map((w) => <option key={w.id} value={w.id}>{srcLabel} {w.name}</option>)}
         </select>
       )}
-      {gold && <input name="grams" inputMode="decimal" placeholder="Gram emas (opsional)" />}
+      {gold && <MoneyInput name="grams" decimals={3} placeholder="Gram emas (opsional)" />}
       <input name="note" placeholder="Catatan (opsional)" />
       <input name="occurred_on" type="date" defaultValue={defaultDate} aria-label="Tanggal" />
       <button disabled={saving && goals.length === 0}>{saving ? "Setor" : "Tambah"}</button>

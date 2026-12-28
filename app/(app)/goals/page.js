@@ -4,6 +4,7 @@ import Icon from "@/components/Icon";
 import TxForm from "@/components/TxForm";
 import { rupiah, gram, today, SAVING_KINDS, kindOf, CATEGORIES } from "@/lib/format";
 import { savingsSummary, savingValue } from "@/lib/dashboard";
+import MoneyInput from "@/components/MoneyInput";
 
 export const dynamic = "force-dynamic";
 
@@ -74,14 +75,14 @@ export default async function Goals() {
               <div className="body">
                 <form action={moveGoal} className="inline">
                   <input type="hidden" name="id" value={g.id} />
-                  <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
-                  {g.kind === "emas" && <input name="grams" inputMode="decimal" placeholder="Gram" aria-label="Gram" style={{ maxWidth: 110 }} />}
+                  <MoneyInput name="amount" placeholder="Jumlah (Rp)" required />
+                  {g.kind === "emas" && <MoneyInput name="grams" decimals={3} placeholder="Gram" aria-label="Gram" style={{ maxWidth: 110 }} />}
                   <button name="direction" value="deposit">Setor</button>
                   <button name="direction" value="withdraw" className="ghost">Tarik</button>
                 </form>
                 <form action={setGoalValue} className="inline">
                   <input type="hidden" name="id" value={g.id} />
-                  <input name="current_value" inputMode="numeric" placeholder="Nilai sekarang (Rp)" defaultValue={g.current_value ?? ""} />
+                  <MoneyInput name="current_value" placeholder="Nilai sekarang (Rp)" defaultValue={g.current_value} />
                   <button className="ghost">Perbarui nilai</button>
                 </form>
                 {historyOf(g.id).length > 0 && (
@@ -108,9 +109,9 @@ export default async function Goals() {
             <select name="kind" defaultValue="dana_darurat" aria-label="Jenis">
               {SAVING_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
             </select>
-            <input name="saved_amount" inputMode="numeric" placeholder="Saldo awal (Rp)" />
-            <input name="grams" inputMode="decimal" placeholder="Gram awal (khusus emas)" />
-            <input name="target_amount" inputMode="numeric" placeholder="Target (opsional)" />
+            <MoneyInput name="saved_amount" placeholder="Saldo awal (Rp)" />
+            <MoneyInput name="grams" decimals={3} placeholder="Gram awal (khusus emas)" />
+            <MoneyInput name="target_amount" placeholder="Target (opsional)" />
             <input name="deadline" type="date" aria-label="Tenggat (opsional)" />
             <button>Tambah</button>
           </form>

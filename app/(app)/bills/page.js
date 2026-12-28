@@ -6,6 +6,7 @@ import { parseMonth, monthRange, keyOf } from "@/lib/dashboard";
 import { billsForMonth } from "@/lib/bills";
 import MonthPicker from "@/components/MonthPicker";
 import BillsList from "@/components/BillsList";
+import MoneyInput from "@/components/MoneyInput";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export default async function Bills({ searchParams }) {
         <div className="body">
           <form action={addBill} className="form">
             <input name="name" placeholder="Nama (mis. Kos, BPJS, Uang mama)" required />
-            <input name="amount" inputMode="numeric" placeholder="Jumlah per bulan (Rp)" required />
+            <MoneyInput name="amount" placeholder="Jumlah per bulan (Rp)" required />
             <select name="category" defaultValue="Tagihan" aria-label="Kategori">
               {CATEGORIES.expense.map((c) => <option key={c}>{c}</option>)}
             </select>
