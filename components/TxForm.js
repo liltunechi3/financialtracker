@@ -2,20 +2,28 @@
 import { useState } from "react";
 
 // Form catat transaksi. Jenis "Tabungan" mengganti pilihan kategori dengan pilihan item tabungan
-// (dan kolom gram bila itemnya emas).
-export default function TxForm({ action, goals, categories, defaultType, defaultDate }) {
-  const [type, setType] = useState(defaultType);
+// (dan kolom gram bila itemnya emas). Memilih kategori "Lainnya" memunculkan kolom tulis sendiri.
+// savingOnly: dipakai di halaman Tabungan, jenisnya terkunci Tabungan.
+export default function TxForm({ action, goals, categories, defaultType = "expense", defaultDate, savingOnly = false }) {
+  const [type, setType] = useState(savingOnly ? "saving" : defaultType);
   const [goalId, setGoalId] = useState(goals[0]?.id ?? "");
+  const [cat, setCat] = useState("");
   const saving = type === "saving";
   const gold = saving && goals.find((g) => g.id === goalId)?.kind === "emas";
+  const list = categories[type === "income" ? "income" : "expense"];
+  const shownCat = list.includes(cat) ? cat : list[0];
 
   return (
     <form action={action} className="form">
-      <select name="type" value={type} onChange={(e) => setType(e.target.value)} aria-label="Jenis">
-        <option value="expense">Pengeluaran</option>
-        <option value="income">Pemasukan</option>
-        <option value="saving">Tabungan</option>
-      </select>
+      {savingOnly ? (
+        <input type="hidden" name="type" value="saving" />
+      ) : (
+        <select name="type" value={type} onChange={(e) => { setType(e.target.value); setCat(""); }} aria-label="Jenis">
+          <option value="expense">Pengeluaran</option>
+          <option value="income">Pemasukan</option>
+          <option value="saving">Tabungan</option>
+        </select>
+      )}
       <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
       {saving ? (
         goals.length === 0 ? (
@@ -26,14 +34,17 @@ export default function TxForm({ action, goals, categories, defaultType, default
           </select>
         )
       ) : (
-        <select name="category" aria-label="Kategori">
-          {categories.map((c) => <option key={c}>{c}</option>)}
-        </select>
+        <>
+          <select name="category" value={shownCat} onChange={(e) => setCat(e.target.value)} aria-label="Kategori">
+            {list.map((c) => <option key={c}>{c}</option>)}
+          </select>
+          {shownCat === "Lainnya" && <input name="custom_category" placeholder="Tulis kategori sendiri" maxLength={40} />}
+        </>
       )}
       {gold && <input name="grams" inputMode="decimal" placeholder="Gram emas (opsional)" />}
       <input name="note" placeholder="Catatan (opsional)" />
       <input name="occurred_on" type="date" defaultValue={defaultDate} aria-label="Tanggal" />
-      <button disabled={saving && goals.length === 0}>Tambah</button>
+      <button disabled={saving && goals.length === 0}>{saving ? "Setor" : "Tambah"}</button>
     </form>
   );
 }

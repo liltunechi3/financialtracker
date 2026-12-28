@@ -27,24 +27,15 @@ export function TargetItem({ p }) {
         ) : (
           <>
             <div className="muted small">perlu {f(p.perMonth)} per bulan · {p.monthsLeft} bulan lagi</div>
-            {(p.kind === "gold" || p.kind === "manual") && (
-              !p.started
-                ? <div className="muted small">mulai dihitung 1 Januari {p.year}, dari 0</div>
-                : p.behind > 0
-                  ? <div className="warn small">tertinggal {f(p.behind)} dari rencana</div>
-                  : <div className="pos small">di jalur</div>
+            {(p.kind === "gold" || p.kind === "manual") && p.started && (
+              p.behind > 0
+                ? <div className="warn small">tertinggal {f(p.behind)} dari rencana</div>
+                : <div className="pos small">di jalur</div>
             )}
           </>
         )}
-        {p.kind === "savings" && (
-          <div className="muted small">
-            {p.pct}% · {p.start > 0
-              ? `mulai ${rupiah(p.start)}${p.startOn ? ` (${p.startOn})` : ""}, ditambah setoran bersih sesudahnya, termasuk beli emas`
-              : `setoran bersih ${p.year}, termasuk beli emas`}
-          </div>
-        )}
+        {(p.kind === "savings" || p.kind === "gold") && <div className="muted small">{p.pct}%</div>}
         {p.kind === "goal" && <div className="muted small">{p.pct}% · saldo {p.goalName ?? "tabungan (sudah dihapus)"}</div>}
-        {p.kind === "gold" && <div className="muted small">{p.pct}% · gram yang dibeli sepanjang {p.year}</div>}
       </div>
     </div>
   );

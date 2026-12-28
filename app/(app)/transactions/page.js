@@ -49,7 +49,7 @@ export default async function Transactions({ searchParams }) {
         <div className="body">
           <TxForm
             action={addTransaction} goals={goals ?? []} defaultType={type} defaultDate={defaultDate}
-            categories={[...new Set([...CATEGORIES.expense, ...CATEGORIES.income])]}
+            categories={CATEGORIES}
           />
         </div>
       </details>

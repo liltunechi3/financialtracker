@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { addGoal, moveGoal, setGoalValue, deleteGoal } from "@/lib/actions";
+import { addGoal, addTransaction, moveGoal, setGoalValue, deleteGoal } from "@/lib/actions";
 import Icon from "@/components/Icon";
-import { rupiah, gram, SAVING_KINDS, kindOf } from "@/lib/format";
+import TxForm from "@/components/TxForm";
+import { rupiah, gram, today, SAVING_KINDS, kindOf, CATEGORIES } from "@/lib/format";
 import { savingsSummary, savingValue } from "@/lib/dashboard";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,15 @@ export default async function Goals() {
           {sum.gain !== null && <div><span className="k">Untung / rugi</span><b className={sum.gain >= 0 ? "pos" : "neg"}>{sum.gain >= 0 ? "+" : "−"}{rupiah(Math.abs(sum.gain))}</b></div>}
         </div>
       </section>
+
+      {rows.length > 0 && (
+        <details className="add" open>
+          <summary><span className="dash"><Icon name="plus" size={20} /></span>Setor tabungan</summary>
+          <div className="body">
+            <TxForm savingOnly action={addTransaction} goals={rows} categories={CATEGORIES} defaultDate={today()} />
+          </div>
+        </details>
+      )}
 
       {rows.length === 0 && <section className="panel"><div className="empty">Belum ada tabungan atau investasi.</div></section>}
       {rows.map((g) => {
