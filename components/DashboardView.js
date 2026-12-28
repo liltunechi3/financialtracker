@@ -14,10 +14,11 @@ const money = (n) => `${n < 0 ? "−" : ""}${rupiah(Math.abs(n))}`;
 
 const MENU = [
   ["/transactions", "Transaksi", "swap"], ["/budgets", "Budget", "pie"], ["/goals", "Tabungan", "piggy"], ["/targets", "Target", "target"],
-  ["/bills", "Tagihan", "calendar"], ["/loans", "Cicilan", "bank"], ["/reports", "Laporan", "bars"], ["/transactions?type=expense#tambah", "Catat", "plus"],
+  ["/wallets", "Dompet", "wallet"], ["/assets", "Aset", "scale"], ["/investments", "Investasi", "trend"], ["/loans", "Cicilan", "bank"],
+  ["/bills", "Tagihan", "calendar"], ["/automations", "Automasi", "repeat"], ["/reports", "Laporan", "bars"], ["/advisor", "Saran", "bulb"],
 ];
 
-export default function DashboardView({ s, usage, goals, savings, loans, bills, targets = [], recent, month, cells, progress, name, canPay = true }) {
+export default function DashboardView({ s, usage, goals, savings, loans, bills, targets = [], recent, month, cells, progress, name, pending = 0, canPay = true }) {
   const top = s.topCategory;
   const top3 = s.categories.slice(0, 3).reduce((a, c) => a + c.share, 0);
   const limitBy = Object.fromEntries(usage.rows.map((r) => [r.category, r]));
@@ -42,6 +43,14 @@ export default function DashboardView({ s, usage, goals, savings, loans, bills, 
         </div>
       </header>
       <MonthPicker path="/dashboard" month={month} />
+
+      {pending > 0 && (
+        <Link href="/review" className="banner">
+          <span className="ico"><Icon name="inbox" size={20} /></span>
+          {pending} transaksi menunggu tinjauan
+          <span className="chev"><Icon name="chevR" size={18} /></span>
+        </Link>
+      )}
 
       {dueSoon > 0 && (
         <Link href={`/bills?month=${m}`} className="banner">

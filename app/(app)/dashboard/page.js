@@ -5,6 +5,7 @@ import { loanStats } from "@/lib/loans";
 import { billsForMonth } from "@/lib/bills";
 import { targetProgress, earliestNeeded } from "@/lib/targets";
 import { today } from "@/lib/format";
+import { syncAutomations } from "@/lib/sync";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +14,10 @@ export default async function Dashboard({ searchParams }) {
   const { data: { user } } = await supabase.auth.getUser();
   const ref = parseMonth(searchParams?.month);
   const { from, to } = monthRange(ref);
+  await syncAutomations(supabase, today());
 
-  const [tx, budgets, goals, entries, loans, installments, bills, billPays, targets] = await Promise.all([
-    supabase.from("transactions").select("id, type, amount, category, note, occurred_on")
+  const [tx, budgets, goals, entries, loans, installments, bills, billPays, targets, pend] = await Promise.all([
+    supabase.from("transactions").select("id, type, amount, category, note, occurred_on").eq("status", "posted")
       .gte("occurred_on", sixMonthsAgoStart(ref)).lt("occurred_on", to)
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("budgets").select("id, category, monthly_limit").eq("month", from),
@@ -26,6 +28,7 @@ export default async function Dashboard({ searchParams }) {
     supabase.from("recurring_bills").select("id, name, amount, category, due_day, start_month").order("created_at"),
     supabase.from("bill_payments").select("bill_id, month, amount, paid_on").eq("month", from),
     supabase.from("targets").select("*").order("year").order("created_at"),
+    supabase.from("transactions").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
 
   const transactions = tx.data ?? [];
@@ -49,6 +52,7 @@ export default async function Dashboard({ searchParams }) {
       targets={activeTargets.map((t) => targetProgress(t, goalRows, targetEntries ?? [], today()))}
       recent={transactions.filter((t) => t.occurred_on >= from).slice(0, 6)}
       month={ref}
+      pending={pend.count ?? 0}
       cells={calendarCells(ref, dailyTotals(transactions, ref), today())}
       progress={monthProgress(ref, today())}
       name={(user?.email ?? "").split("@")[0] || "kamu"}

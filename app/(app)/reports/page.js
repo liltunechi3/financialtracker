@@ -36,7 +36,7 @@ function Breakdown({ title, total, items, empty }) {
 export default async function Reports({ searchParams }) {
   const ref = parseMonth(searchParams?.month);
   const { to } = monthRange(ref);
-  const { data } = await createClient().from("transactions").select("type, amount, category, occurred_on")
+  const { data } = await createClient().from("transactions").select("type, amount, category, occurred_on").eq("status", "posted")
     .gte("occurred_on", sixMonthsAgoStart(ref)).lt("occurred_on", to);
   const s = summarize(data ?? [], ref);
 

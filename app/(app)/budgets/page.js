@@ -15,7 +15,7 @@ export default async function Budgets({ searchParams }) {
 
   const [budgets, tx, prevBudgets] = await Promise.all([
     supabase.from("budgets").select("id, category, monthly_limit").eq("month", from),
-    supabase.from("transactions").select("type, amount, category, occurred_on").eq("type", "expense").gte("occurred_on", from).lt("occurred_on", to),
+    supabase.from("transactions").select("type, amount, category, occurred_on").eq("status", "posted").eq("type", "expense").gte("occurred_on", from).lt("occurred_on", to),
     supabase.from("budgets").select("id", { count: "exact", head: true }).eq("month", prev),
   ]);
 
