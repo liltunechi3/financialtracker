@@ -31,3 +31,9 @@ test("rupiah: bulat tanpa sen, ada sen selalu dua digit", () => {
   assert.equal(nbsp(rupiah(null)), "Rp 0");
   assert.equal(nbsp(rupiah(-1500.5)), "-Rp 1.500,50");
 });
+
+test("Cicilan bukan pilihan kategori (cicilan punya halaman sendiri), tapi ikonnya tetap ada untuk data lama", () => {
+  assert.ok(!CATEGORIES.expense.includes("Cicilan"));
+  assert.ok(!CATEGORIES.income.includes("Cicilan"));
+  assert.equal(iconOf("Cicilan"), "card");
+});
