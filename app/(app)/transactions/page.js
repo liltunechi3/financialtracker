@@ -20,12 +20,10 @@ export default async function Transactions({ searchParams }) {
   // Form diisi tanggal hari ini bila bulan terpilih bulan berjalan, selain itu tanggal 1 bulan itu.
   const defaultDate = today().startsWith(mk) ? today() : from;
   const supabase = createClient();
-  const [{ data }, { data: wallets }] = await Promise.all([supabase
+  const { data } = await supabase
     .from("transactions").select("*").eq("status", "posted")
     .gte("occurred_on", from).lt("occurred_on", to)
-    .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
-    supabase.from("wallets").select("id, name").order("created_at")]);
-  const walletName = Object.fromEntries((wallets ?? []).map((w) => [w.id, w.name]));
+    .order("occurred_on", { ascending: false }).order("created_at", { ascending: false });
 
   const rows = (data ?? []).filter((t) =>
     (!filter || t.type === filter) && (!q || `${t.note ?? ""} ${t.category}`.toLowerCase().includes(q)));
@@ -56,9 +54,6 @@ export default async function Transactions({ searchParams }) {
               {[...new Set([...CATEGORIES.expense, ...CATEGORIES.income])].map((c) => <option key={c}>{c}</option>)}
             </select>
             <input name="note" placeholder="Catatan (opsional)" />
-            {(wallets ?? []).length > 0 && (
-              <select name="wallet_id" defaultValue="" aria-label="Dompet"><option value="">Dompet utama</option>{wallets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-            )}
             <input name="occurred_on" type="date" defaultValue={defaultDate} aria-label="Tanggal" />
             <button>Tambah</button>
           </form>
@@ -84,7 +79,7 @@ export default async function Transactions({ searchParams }) {
             {d.items.map((t) => (
               <div className="li" key={t.id}>
                 <span className="ico"><Icon name={iconOf(t.category)} size={20} /></span>
-                <div className="mid"><div className="t">{t.note || t.category}</div><div className="s">{t.category}{t.wallet_id && walletName[t.wallet_id] ? ` · ${walletName[t.wallet_id]}` : ""}</div></div>
+                <div className="mid"><div className="t">{t.note || t.category}</div><div className="s">{t.category}</div></div>
                 <div className="end"><b className={t.type === "income" ? "pos" : ""}>{t.type === "income" ? "+" : "−"}{rupiah(t.amount)}</b></div>
                 <form action={deleteTransaction}><input type="hidden" name="id" value={t.id} /><button className="tbtn" aria-label="Hapus transaksi"><Icon name="trash" size={18} /></button></form>
               </div>

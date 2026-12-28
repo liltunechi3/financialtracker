@@ -9,13 +9,9 @@ export const dynamic = "force-dynamic";
 export default async function Review() {
   const supabase = createClient();
   await syncAutomations(supabase, today());
-  const [tx, wallets] = await Promise.all([
-    supabase.from("transactions").select("id, type, amount, category, note, occurred_on, wallet_id").eq("status", "pending")
-      .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
-    supabase.from("wallets").select("id, name"),
-  ]);
+  const tx = await supabase.from("transactions").select("id, type, amount, category, note, occurred_on").eq("status", "pending")
+    .order("occurred_on", { ascending: false }).order("created_at", { ascending: false });
   const rows = tx.data ?? [];
-  const walletName = Object.fromEntries((wallets.data ?? []).map((w) => [w.id, w.name]));
 
   return (
     <>
@@ -37,7 +33,7 @@ export default async function Review() {
                 <span className="ico"><Icon name={iconOf(t.category)} size={20} /></span>
                 <div className="mid">
                   <div className="t">{t.note || t.category}</div>
-                  <div className="s">{t.category} · {dayLabel(t.occurred_on)}{t.wallet_id && walletName[t.wallet_id] ? ` · ${walletName[t.wallet_id]}` : ""}</div>
+                  <div className="s">{t.category} · {dayLabel(t.occurred_on)}</div>
                 </div>
                 <div className="end">
                   <b className={t.type === "income" ? "pos" : ""}>{t.type === "income" ? "+" : "−"}{rupiah(t.amount)}</b>

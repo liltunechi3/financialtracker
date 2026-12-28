@@ -3,11 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import Icon from "@/components/Icon";
 import { fmtUnit } from "@/components/TargetPanel";
 import { today, daysUntil } from "@/lib/format";
-import { summarize, sixMonthsAgoStart, parseMonth, monthRange, budgetUsage } from "@/lib/dashboard";
+import { summarize, sixMonthsAgoStart, parseMonth, monthRange, budgetUsage, savingValue } from "@/lib/dashboard";
 import { loanStats } from "@/lib/loans";
 import { billsForMonth } from "@/lib/bills";
 import { targetProgress, earliestNeeded } from "@/lib/targets";
-import { totalBalance, withBalances } from "@/lib/wallets";
 import { avgMonthlyExpense, runwayMonths } from "@/lib/assets";
 import { buildAdvice } from "@/lib/advice";
 import { syncAutomations } from "@/lib/sync";
@@ -24,15 +23,13 @@ export default async function Advisor() {
   const ref = parseMonth(now.slice(0, 7));
   const { from, to } = monthRange(ref);
 
-  const [tx, budgets, loans, inst, bills, pays, wallets, balances, pend, targets, goals] = await Promise.all([
+  const [tx, budgets, loans, inst, bills, pays, pend, targets, goals] = await Promise.all([
     supabase.from("transactions").select("type, amount, category, occurred_on").eq("status", "posted").gte("occurred_on", sixMonthsAgoStart(ref)).lt("occurred_on", to),
     supabase.from("budgets").select("id, category, monthly_limit").eq("month", from),
     supabase.from("loans").select("id, name"),
     supabase.from("loan_installments").select("id, loan_id, installment_no, due_date, amount, principal_part, paid_on"),
     supabase.from("recurring_bills").select("id, name, amount, category, due_day, start_month"),
     supabase.from("bill_payments").select("bill_id, month, amount, paid_on").eq("month", from),
-    supabase.from("wallets").select("id"),
-    supabase.from("wallet_balances").select("id, balance"),
     supabase.from("transactions").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("targets").select("*").order("year"),
     supabase.from("goals").select("id, name, kind, saved_amount, current_value"),
@@ -41,7 +38,8 @@ export default async function Advisor() {
   const s = summarize(tx.data ?? [], ref);
   const loanInfo = loanStats(loans.data ?? [], inst.data ?? []);
   loanInfo.items = loanInfo.items.map((l) => ({ ...l, nextDays: l.next ? daysUntil(l.next.due_date) : undefined }));
-  const walletRows = withBalances(wallets.data ?? [], balances.data ?? []);
+  const emergencyGoals = (goals.data ?? []).filter((g) => g.kind === "dana_darurat");
+  const emergency = emergencyGoals.reduce((a, g) => a + Number(savingValue(g)), 0);
   const live = (targets.data ?? []).filter((t) => t.year >= Number(now.slice(0, 4)));
   const { data: entries } = live.length
     ? await supabase.from("savings_entries").select("goal_id, amount, grams, occurred_on, opening").gte("occurred_on", earliestNeeded(live, now))
@@ -52,8 +50,8 @@ export default async function Advisor() {
   const advice = buildAdvice({
     usage: budgetUsage(budgets.data ?? [], s.categories), s,
     bills: billsForMonth(bills.data ?? [], pays.data ?? [], ref, now), loans: loanInfo,
-    runway: runwayMonths(totalBalance(walletRows), avgMonthlyExpense(s.months)),
-    pending: pend.count ?? 0, behind, walletCount: walletRows.length,
+    runway: runwayMonths(emergency, avgMonthlyExpense(s.months)), hasEmergency: emergencyGoals.length > 0,
+    pending: pend.count ?? 0, behind,
   });
   const attention = advice.filter((a) => a.tone === "bad" || a.tone === "warn").length;
   const good = advice.filter((a) => a.tone === "good").length;

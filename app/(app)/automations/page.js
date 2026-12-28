@@ -12,14 +12,12 @@ export default async function Automations() {
   const supabase = createClient();
   const now = today();
   await syncAutomations(supabase, now);
-  const [autos, runs, wallets, pend] = await Promise.all([
+  const [autos, runs, pend] = await Promise.all([
     supabase.from("automations").select("*").order("created_at"),
     supabase.from("automation_runs").select("automation_id, month"),
-    supabase.from("wallets").select("id, name").order("created_at"),
     supabase.from("transactions").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
   const rows = autos.data ?? [];
-  const walletName = Object.fromEntries((wallets.data ?? []).map((w) => [w.id, w.name]));
   const pending = pend.count ?? 0;
 
   return (
@@ -41,7 +39,7 @@ export default async function Automations() {
             <span className="ico"><Icon name={iconOf(a.category)} size={20} /></span>
             <div className="mid">
               <div className="t">{a.name}</div>
-              <div className="s">{a.type === "income" ? "Pemasukan" : "Pengeluaran"} · tiap tgl {a.day_of_month}{a.wallet_id && walletName[a.wallet_id] ? ` · ${walletName[a.wallet_id]}` : ""}</div>
+              <div className="s">{a.type === "income" ? "Pemasukan" : "Pengeluaran"} · tiap tgl {a.day_of_month}</div>
               <div className="s">{a.active ? `berikutnya ${dayLabel(nextRun(a, runs.data ?? [], now))}` : "dijeda"}</div>
             </div>
             <div className="end">
@@ -64,9 +62,6 @@ export default async function Automations() {
               {[...new Set([...CATEGORIES.expense, ...CATEGORIES.income])].map((c) => <option key={c}>{c}</option>)}
             </select>
             <input name="day_of_month" inputMode="numeric" placeholder="Tanggal tiap bulan (1-31)" required />
-            {(wallets.data ?? []).length > 0 && (
-              <select name="wallet_id" defaultValue="" aria-label="Dompet"><option value="">Dompet utama</option>{wallets.data.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-            )}
             <label>Mulai bulan <input name="start_month" type="month" defaultValue={now.slice(0, 7)} /></label>
             <button>Tambah</button>
           </form>
