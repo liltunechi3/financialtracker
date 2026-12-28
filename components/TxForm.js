@@ -27,7 +27,7 @@ export default function TxForm({ action, goals, categories, sources = [], defaul
           <option value="saving">Tabungan</option>
         </select>
       )}
-      <MoneyInput name="amount" placeholder="Jumlah (Rp)" required />
+      <MoneyInput name="amount" decimals={2} placeholder="Jumlah (Rp)" required />
       {saving ? (
         goals.length === 0 ? (
           <select name="goal_id" aria-label="Tabungan" disabled><option>Belum ada item tabungan</option></select>

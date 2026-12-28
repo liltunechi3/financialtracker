@@ -44,7 +44,7 @@ export default async function Bills({ searchParams }) {
         <div className="body">
           <form action={addBill} className="form">
             <input name="name" placeholder="Nama (mis. Kos, BPJS, Uang mama)" required />
-            <MoneyInput name="amount" placeholder="Jumlah per bulan (Rp)" required />
+            <MoneyInput name="amount" decimals={2} placeholder="Jumlah per bulan (Rp)" required />
             <select name="category" defaultValue="Tagihan" aria-label="Kategori">
               {CATEGORIES.expense.map((c) => <option key={c}>{c}</option>)}
             </select>

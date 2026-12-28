@@ -70,7 +70,7 @@ export default async function Budgets({ searchParams }) {
           <form action={saveBudget} className="form">
             <input type="hidden" name="month" value={from} />
             <select name="category" aria-label="Kategori">{CATEGORIES.expense.map((c) => <option key={c}>{c}</option>)}</select>
-            <MoneyInput name="monthly_limit" placeholder="Batas bulan ini (Rp)" required />
+            <MoneyInput name="monthly_limit" decimals={2} placeholder="Batas bulan ini (Rp)" required />
             <button>Simpan</button>
           </form>
         </div>

@@ -62,7 +62,7 @@ export default async function Targets() {
               <option value="" disabled>Pilih tabungan…</option>
               {goalRows.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
-            <MoneyInput name="start_value" className="k-savings" placeholder="Tabungan saat mulai (Rp)" aria-label="Tabungan saat mulai" />
+            <MoneyInput name="start_value" decimals={2} className="k-savings" placeholder="Tabungan saat mulai (Rp)" aria-label="Tabungan saat mulai" />
             <input name="start_on" type="date" className="k-savings" defaultValue={now} aria-label="Tanggal mulai" />
             <input name="unit" className="k-manual" placeholder="Satuan (mis. buku, kg; kosong = Rp)" aria-label="Satuan" />
             <MoneyInput name="current_value" decimals={3} className="k-manual" placeholder="Progres sekarang" aria-label="Progres sekarang" />

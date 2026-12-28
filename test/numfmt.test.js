@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatNumber, numberToDisplay, caretAfter, countSig } from "../lib/numfmt.js";
+import { formatNumber, numberToDisplay, caretAfter, countSig, round2 } from "../lib/numfmt.js";
 
 test("ribuan otomatis: 10000000 -> 10.000.000", () => {
   assert.deepEqual(formatNumber("10000000"), { display: "10.000.000", raw: "10000000" });
@@ -51,4 +51,18 @@ test("posisi kursor mengikuti angka, bukan titik", () => {
   assert.equal(caretAfter(display, 99), display.length);
   assert.equal(countSig("1.2,3", 3), 4);
   assert.equal(countSig("1.2,3", 0), 3);
+});
+
+test("round2: sen dibulatkan ke 2 desimal tanpa selisih floating point", () => {
+  assert.equal(round2(20000.3), 20000.3);
+  assert.equal(round2(0.1 + 0.2), 0.3);
+  assert.equal(round2(1.005), 1.01);
+  assert.equal(round2(10000000), 10000000);
+  assert.equal(round2(Number("20000.456")), 20000.46);
+});
+
+test("nominal rupiah dengan sen: 20000,30 tampil 20.000,30 dan terkirim 20000.3", () => {
+  assert.deepEqual(formatNumber("20000,30", 2), { display: "20.000,30", raw: "20000.3" });
+  assert.deepEqual(formatNumber("20000,305", 2), { display: "20.000,30", raw: "20000.3" });
+  assert.deepEqual(formatNumber("10000000", 2), { display: "10.000.000", raw: "10000000" });
 });

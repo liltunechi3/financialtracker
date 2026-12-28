@@ -60,7 +60,7 @@ export default async function Automations() {
           <form action={addAutomation} className="form">
             <input name="name" placeholder="Nama (mis. Gaji, Internet)" required />
             <select name="type" defaultValue="expense" aria-label="Jenis"><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select>
-            <MoneyInput name="amount" placeholder="Jumlah (Rp)" required />
+            <MoneyInput name="amount" decimals={2} placeholder="Jumlah (Rp)" required />
             {(sources.data ?? []).length > 0 && (
               <select name="wallet_id" defaultValue="" aria-label="Sumber"><option value="">Sumber utama</option>{sources.data.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
             )}
