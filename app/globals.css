@@ -50,8 +50,11 @@ svg { flex:none; }
 @media (min-width:900px) {
   .topbar, .dock { display:none; }
   .shell { display:grid; grid-template-columns:256px minmax(0,1fr); }
-  .side { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; gap:22px; padding:26px 16px; background:var(--side); border-right:1px solid var(--line); }
-  .side .logo { padding:0 10px; }
+  .side { position:sticky; top:0; height:100vh; height:100dvh; display:flex; flex-direction:column; gap:22px; padding:26px 16px; background:var(--side); border-right:1px solid var(--line); }
+  .side .logo { padding:0 10px; flex:none; }
+  /* Menu yang panjang bisa digulir; profil dan tombol keluar tetap menempel di bawah. */
+  .side .menu { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; margin-right:-8px; padding-right:8px; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .side .me { flex:none; margin-top:0; }
   .main { max-width:1040px; margin:0; padding:38px 44px 80px; }
 }
 
