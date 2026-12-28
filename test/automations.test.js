@@ -1,30 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupWallets, totalBalance, withBalances, walletKind } from "../lib/wallets.js";
 import { dueDateFor, dueRuns, nextRun } from "../lib/automations.js";
 import { netWorth, avgMonthlyExpense, runwayMonths, assetShares } from "../lib/assets.js";
-
-const W = [
-  { id: "a", name: "BCA", kind: "bank", balance: 1000, is_default: false },
-  { id: "b", name: "Dompet", kind: "cash", balance: 200, is_default: true },
-  { id: "c", name: "Jago", kind: "bank", balance: 500, is_default: true },
-  { id: "d", name: "GoPay", kind: "ewallet", balance: 50, is_default: false },
-];
-
-test("groupWallets: urut jenis, dompet utama dulu, total per kelompok", () => {
-  const g = groupWallets(W);
-  assert.deepEqual(g.map((x) => x.value), ["cash", "bank", "ewallet"]);
-  assert.deepEqual(g[1].items.map((w) => w.name), ["Jago", "BCA"]);
-  assert.equal(g[1].total, 1500);
-  assert.equal(groupWallets([]).length, 0);
-});
-
-test("totalBalance dan withBalances", () => {
-  assert.equal(totalBalance(W), 1750);
-  const r = withBalances([{ id: "a", opening_balance: 5 }, { id: "z", opening_balance: 7 }], [{ id: "a", balance: "99" }]);
-  assert.deepEqual(r.map((w) => w.balance), [99, 7]);
-  assert.equal(walletKind("nope").value, "bank");
-});
 
 test("dueDateFor: tanggal 31 jatuh ke hari terakhir bulan pendek", () => {
   assert.equal(dueDateFor("2027-02-01", 31), "2027-02-28");
@@ -54,13 +31,15 @@ test("nextRun: bulan ini bila belum lewat, selain itu bulan depan", () => {
 });
 
 test("netWorth, runway, rata-rata pengeluaran, porsi aset", () => {
-  assert.deepEqual(netWorth({ wallets: 10, savings: 50, debt: 20 }), { assets: 60, debt: 20, net: 40, wallets: 10, savings: 50 });
+  assert.deepEqual(netWorth({ savings: 50, debt: 20 }), { assets: 50, debt: 20, net: 30, savings: 50 });
+  assert.equal(netWorth({ savings: 10, debt: 25 }).net, -15);
   const months = [{ expense: 0 }, { expense: 100 }, { expense: 200 }, { expense: 300 }, { expense: 400 }];
   assert.equal(avgMonthlyExpense(months), 300); // tiga terakhir yang berisi
   assert.equal(avgMonthlyExpense([{ expense: 0 }]), 0);
   assert.equal(runwayMonths(1000, 300), 3.3);
   assert.equal(runwayMonths(1000, 0), null);
   assert.equal(runwayMonths(-5, 100), 0);
-  assert.deepEqual(assetShares({ wallets: 25, savings: 75 }).map((x) => x.share), [25, 75]);
-  assert.deepEqual(assetShares({ wallets: 0, savings: 0 }), []);
+  const sh = assetShares([{ label: "Emas", value: 25 }, { label: "Saham", value: 50 }, { label: "Emas", value: 25 }, { label: "Kosong", value: 0 }]);
+  assert.deepEqual(sh.map((x) => [x.label, x.value, x.share]), [["Emas", 50, 50], ["Saham", 50, 50]]);
+  assert.deepEqual(assetShares([{ label: "A", value: 0 }]), []);
 });

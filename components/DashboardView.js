@@ -14,7 +14,7 @@ const money = (n) => `${n < 0 ? "−" : ""}${rupiah(Math.abs(n))}`;
 
 const MENU = [
   ["/transactions", "Transaksi", "swap"], ["/budgets", "Budget", "pie"], ["/goals", "Tabungan", "piggy"], ["/targets", "Target", "target"],
-  ["/wallets", "Dompet", "wallet"], ["/assets", "Aset", "scale"], ["/investments", "Investasi", "trend"], ["/loans", "Cicilan", "bank"],
+  ["/assets", "Aset", "scale"], ["/investments", "Investasi", "trend"], ["/loans", "Cicilan", "bank"], ["/review", "Tinjauan", "inbox"],
   ["/bills", "Tagihan", "calendar"], ["/automations", "Automasi", "repeat"], ["/reports", "Laporan", "bars"], ["/advisor", "Saran", "bulb"],
 ];
 

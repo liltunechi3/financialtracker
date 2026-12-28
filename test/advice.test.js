@@ -5,7 +5,7 @@ import { buildAdvice } from "../lib/advice.js";
 const base = () => ({
   usage: { rows: [], limit: 0, spent: 0, pct: 0 },
   s: { income: 1000, expense: 500, net: 500, savingsRate: 50, expenseChange: 0, topCategory: { label: "Makan" } },
-  bills: { rows: [] }, loans: { items: [] }, runway: 4, pending: 0, behind: [], walletCount: 1,
+  bills: { rows: [] }, loans: { items: [] }, runway: 4, hasEmergency: true, pending: 0, behind: [],
 });
 const titles = (ctx) => buildAdvice(ctx).map((a) => a.title);
 
@@ -39,13 +39,14 @@ test("defisit, rasio rendah, lonjakan pengeluaran", () => {
   assert.ok(titles(c).includes("Rasio menabung rendah"));
 });
 
-test("dana darurat: tipis, hampir habis, aman, dan tanpa dompet", () => {
+test("dana darurat: tipis, sangat tipis, aman, dan belum ada", () => {
   const c = base();
-  assert.ok(!titles({ ...c, runway: 4 }).some((x) => /Dana darurat|likuid/.test(x)));
+  assert.ok(!titles({ ...c, runway: 4 }).some((x) => /Dana darurat/.test(x)));
   assert.ok(titles({ ...c, runway: 2 }).includes("Dana darurat tipis"));
-  assert.ok(titles({ ...c, runway: 0.4 }).includes("Uang likuid hampir habis"));
+  assert.ok(titles({ ...c, runway: 0.4 }).includes("Dana darurat sangat tipis"));
   assert.ok(titles({ ...c, runway: 7 }).includes("Dana darurat aman"));
-  assert.ok(titles({ ...c, walletCount: 0, runway: null }).includes("Belum ada dompet"));
+  assert.ok(titles({ ...c, hasEmergency: false, runway: null }).includes("Belum ada dana darurat"));
+  assert.ok(!titles({ ...c, runway: null }).some((x) => /Dana darurat/.test(x))); // belum ada data pengeluaran
 });
 
 test("tinjauan menunggu, tanpa budget, dan target tertinggal", () => {
