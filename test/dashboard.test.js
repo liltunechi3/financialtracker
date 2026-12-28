@@ -168,3 +168,19 @@ test("paceOf: aman, terlalu cepat, dan lewat batas", () => {
   assert.equal(paceOf(101, 100).tone, "over");
   assert.equal(paceOf(95, 90).label, "Hampir habis");
 });
+
+test("summarize: transaksi menabung mengurangi sisa tapi bukan pengeluaran", () => {
+  const s = summarize([
+    { type: "income", amount: 1000, category: "Gaji", occurred_on: "2026-10-01" },
+    { type: "expense", amount: 300, category: "Makan", occurred_on: "2026-10-02" },
+    { type: "saving", amount: 200, category: "Tabungan", occurred_on: "2026-10-03" },
+    { type: "saving", amount: 999, category: "Tabungan", occurred_on: "2026-09-03" }, // bulan lalu
+  ], now);
+  assert.equal(s.expense, 300);
+  assert.equal(s.saved, 200);
+  assert.equal(s.net, 700);   // selisih pemasukan - pengeluaran
+  assert.equal(s.left, 500);  // sisa setelah menabung
+  assert.deepEqual(s.categories.map((c) => c.label), ["Makan"]); // Tabungan bukan kategori pengeluaran
+  const d = dailyTotals([{ type: "saving", amount: 50, occurred_on: "2026-10-03" }], new Date(2026, 9, 1));
+  assert.deepEqual(d, {}); // tidak mewarnai kalender pengeluaran
+});
