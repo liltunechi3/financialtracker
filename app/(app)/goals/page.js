@@ -9,10 +9,11 @@ export const dynamic = "force-dynamic";
 
 export default async function Goals() {
   const supabase = createClient();
-  const [goals, entries] = await Promise.all([
+  const [goals, entries, sources] = await Promise.all([
     supabase.from("goals").select("*").order("created_at"),
     supabase.from("savings_entries").select("id, goal_id, amount, note, occurred_on, grams")
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(300),
+    supabase.from("wallets").select("id, name").order("created_at"),
   ]);
   const rows = goals.data ?? [];
   const sum = savingsSummary(rows);
@@ -36,7 +37,7 @@ export default async function Goals() {
         <details className="add" open>
           <summary><span className="dash"><Icon name="plus" size={20} /></span>Setor tabungan</summary>
           <div className="body">
-            <TxForm savingOnly action={addTransaction} goals={rows} categories={CATEGORIES} defaultDate={today()} />
+            <TxForm savingOnly action={addTransaction} goals={rows} categories={CATEGORIES} sources={sources.data ?? []} defaultDate={today()} />
           </div>
         </details>
       )}

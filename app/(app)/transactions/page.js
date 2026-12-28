@@ -21,12 +21,14 @@ export default async function Transactions({ searchParams }) {
   // Form diisi tanggal hari ini bila bulan terpilih bulan berjalan, selain itu tanggal 1 bulan itu.
   const defaultDate = today().startsWith(mk) ? today() : from;
   const supabase = createClient();
-  const [{ data }, { data: goals }] = await Promise.all([
+  const [{ data }, { data: goals }, { data: sources }] = await Promise.all([
     supabase.from("transactions").select("*").eq("status", "posted")
       .gte("occurred_on", from).lt("occurred_on", to)
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("goals").select("id, name, kind").order("created_at"),
+    supabase.from("wallets").select("id, name").order("created_at"),
   ]);
+  const sourceName = Object.fromEntries((sources ?? []).map((w) => [w.id, w.name]));
 
   const rows = (data ?? []).filter((t) =>
     (!filter || t.type === filter) && (!q || `${t.note ?? ""} ${t.category}`.toLowerCase().includes(q)));
@@ -48,7 +50,7 @@ export default async function Transactions({ searchParams }) {
         <summary><span className="dash"><Icon name="plus" size={20} /></span>Catat transaksi</summary>
         <div className="body">
           <TxForm
-            action={addTransaction} goals={goals ?? []} defaultType={type} defaultDate={defaultDate}
+            action={addTransaction} goals={goals ?? []} sources={sources ?? []} defaultType={type} defaultDate={defaultDate}
             categories={CATEGORIES}
           />
         </div>
@@ -73,7 +75,7 @@ export default async function Transactions({ searchParams }) {
             {d.items.map((t) => (
               <div className="li" key={t.id}>
                 <span className="ico"><Icon name={iconOf(t.category)} size={20} /></span>
-                <div className="mid"><div className="t">{t.note || t.category}</div><div className="s">{t.category}</div></div>
+                <div className="mid"><div className="t">{t.note || t.category}</div><div className="s">{t.category}{t.wallet_id && sourceName[t.wallet_id] ? ` · ${sourceName[t.wallet_id]}` : ""}</div></div>
                 <div className="end"><b className={t.type === "income" ? "pos" : ""}>{t.type === "income" ? "+" : "−"}{rupiah(t.amount)}</b></div>
                 <form action={deleteTransaction}><input type="hidden" name="id" value={t.id} /><button className="tbtn" aria-label="Hapus transaksi"><Icon name="trash" size={18} /></button></form>
               </div>

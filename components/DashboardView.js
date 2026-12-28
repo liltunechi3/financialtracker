@@ -18,7 +18,7 @@ const MENU = [
   ["/bills", "Tagihan", "calendar"], ["/automations", "Automasi", "repeat"], ["/reports", "Laporan", "bars"], ["/advisor", "Saran", "bulb"],
 ];
 
-export default function DashboardView({ s, usage, goals, savings, loans, bills, targets = [], recent, month, cells, progress, name, pending = 0, canPay = true }) {
+export default function DashboardView({ s, usage, goals, savings, loans, bills, targets = [], recent, month, cells, progress, name, pending = 0, sources = { count: 0, total: 0 }, canPay = true }) {
   const top = s.topCategory;
   const top3 = s.categories.slice(0, 3).reduce((a, c) => a + c.share, 0);
   const limitBy = Object.fromEntries(usage.rows.map((r) => [r.category, r]));
@@ -71,6 +71,9 @@ export default function DashboardView({ s, usage, goals, savings, loans, bills, 
           <div><span className="k">Pengeluaran</span><b>{rupiah(s.expense)}</b></div>
           {s.saved > 0 && <div><span className="k">Ditabung</span><b>{rupiah(s.saved)}</b></div>}
         </div>
+        {sources.count > 0 && (
+          <Link href="/sources" className="sub">Saldo semua sumber <b>{sources.total < 0 ? "−" : ""}{rupiah(Math.abs(sources.total))}</b> · {sources.count} sumber</Link>
+        )}
         {s.income > 0 && <div className="bar"><i style={{ width: `${Math.min(100, Math.round((s.expense / s.income) * 100))}%` }} /></div>}
         <p className="note">
           {usage.rows.length === 0

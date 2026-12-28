@@ -4,7 +4,7 @@ import { useState } from "react";
 // Form catat transaksi. Jenis "Tabungan" mengganti pilihan kategori dengan pilihan item tabungan
 // (dan kolom gram bila itemnya emas). Memilih kategori "Lainnya" memunculkan kolom tulis sendiri.
 // savingOnly: dipakai di halaman Tabungan, jenisnya terkunci Tabungan.
-export default function TxForm({ action, goals, categories, defaultType = "expense", defaultDate, savingOnly = false }) {
+export default function TxForm({ action, goals, categories, sources = [], defaultType = "expense", defaultDate, savingOnly = false }) {
   const [type, setType] = useState(savingOnly ? "saving" : defaultType);
   const [goalId, setGoalId] = useState(goals[0]?.id ?? "");
   const [cat, setCat] = useState("");
@@ -12,6 +12,8 @@ export default function TxForm({ action, goals, categories, defaultType = "expen
   const gold = saving && goals.find((g) => g.id === goalId)?.kind === "emas";
   const list = categories[type === "income" ? "income" : "expense"];
   const shownCat = list.includes(cat) ? cat : list[0];
+  // Arah uang mengikuti jenis: pemasukan masuk ke sumber, pengeluaran dan tabungan keluar dari sumber.
+  const srcLabel = type === "income" ? "Masuk ke" : saving ? "Disetor dari" : "Dibayar dari";
 
   return (
     <form action={action} className="form">
@@ -40,6 +42,12 @@ export default function TxForm({ action, goals, categories, defaultType = "expen
           </select>
           {shownCat === "Lainnya" && <input name="custom_category" placeholder="Tulis kategori sendiri" maxLength={40} />}
         </>
+      )}
+      {sources.length > 0 && (
+        <select name="wallet_id" defaultValue="" aria-label={srcLabel}>
+          <option value="">{srcLabel} sumber utama</option>
+          {sources.map((w) => <option key={w.id} value={w.id}>{srcLabel} {w.name}</option>)}
+        </select>
       )}
       {gold && <input name="grams" inputMode="decimal" placeholder="Gram emas (opsional)" />}
       <input name="note" placeholder="Catatan (opsional)" />
