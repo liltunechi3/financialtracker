@@ -3,12 +3,12 @@ import Icon from "@/components/Icon";
 import ThemeToggle from "@/components/ThemeToggle";
 import { LINKS } from "@/lib/nav";
 import { logout } from "@/lib/actions";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/user";
 
 export const dynamic = "force-dynamic";
 
 export default async function Menu() {
-  const { data: { user } } = await createClient().auth.getUser();
+  const user = await getUser();
   const email = user?.email ?? "";
   return (
     <>

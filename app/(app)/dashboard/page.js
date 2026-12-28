@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/user";
 import DashboardView from "@/components/DashboardView";
 import { summarize, sixMonthsAgoStart, parseMonth, monthRange, budgetUsage, savingsSummary, dailyTotals, calendarCells, monthProgress } from "@/lib/dashboard";
 import { loanStats } from "@/lib/loans";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Dashboard({ searchParams }) {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
   const ref = parseMonth(searchParams?.month);
   const { from, to } = monthRange(ref);
   await syncAutomations(supabase, today());
