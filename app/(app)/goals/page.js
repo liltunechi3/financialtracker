@@ -19,85 +19,92 @@ export default async function Goals() {
 
   return (
     <>
-      <h1>Tabungan & investasi</h1>
+      <header className="pagehead"><div><h1>Tabungan</h1><p>Tingkatkan kekayaanmu.</p></div></header>
 
-      <section className="cards">
-        <div className="card"><span>Total nilai</span><b>{rupiah(sum.value)}</b></div>
-        <div className="card"><span>Total setoran</span><b>{rupiah(sum.deposited)}</b></div>
-        {sum.gain !== null && (
-          <div className="card"><span>Untung / rugi</span><b className={sum.gain >= 0 ? "pos" : "neg"}>{sum.gain >= 0 ? "+" : "−"}{rupiah(Math.abs(sum.gain))}</b></div>
-        )}
+      <section className="hero">
+        <span className="k">Total nilai</span>
+        <b className="v">{rupiah(sum.value)}</b>
+        <div className="sub">dari {rows.length} tabungan dan investasi</div>
+        <div className="two">
+          <div><span className="k">Total setoran</span><b>{rupiah(sum.deposited)}</b></div>
+          {sum.gain !== null && <div><span className="k">Untung / rugi</span><b className={sum.gain >= 0 ? "pos" : "neg"}>{sum.gain >= 0 ? "+" : "−"}{rupiah(Math.abs(sum.gain))}</b></div>}
+        </div>
       </section>
 
-      <form action={addGoal} className="panel form">
-        <input name="name" placeholder="Nama (mis. Emas Antam, BBCA, Dana darurat)" required />
-        <select name="kind" defaultValue="dana_darurat" aria-label="Jenis">
-          {SAVING_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-        </select>
-        <input name="saved_amount" inputMode="numeric" placeholder="Saldo awal (Rp)" />
-        <input name="grams" inputMode="decimal" placeholder="Gram awal (khusus emas)" />
-        <input name="target_amount" inputMode="numeric" placeholder="Target (opsional)" />
-        <input name="deadline" type="date" aria-label="Tenggat (opsional)" />
-        <button>Tambah</button>
-      </form>
-
-      {rows.length === 0 && <section className="panel"><p className="muted">Belum ada tabungan atau investasi.</p></section>}
+      {rows.length === 0 && <section className="panel"><div className="empty">Belum ada tabungan atau investasi.</div></section>}
       {rows.map((g) => {
         const k = kindOf(g.kind);
         const value = Number(savingValue(g));
         const gain = g.current_value != null ? Number(g.current_value) - Number(g.saved_amount) : null;
         const pct = g.target_amount ? Math.round((value / g.target_amount) * 100) : null;
         return (
-          <section key={g.id} className="panel">
-            <div className="asset">
-              <span className="chip"><Icon name={k.icon} /></span>
-              <div className="grow">
-                <div className="row-lite">
-                  <span><b>{g.name}</b> <span className="muted">· {k.label}{g.grams ? ` · ${gram(g.grams)}` : ""}{g.deadline ? ` · tenggat ${g.deadline}` : ""}</span></span>
-                  <form action={deleteGoal}><input type="hidden" name="id" value={g.id} /><button className="ghost small">Hapus</button></form>
-                </div>
-                <div className="asset-value">
-                  <b className="big">{rupiah(value)}</b>
-                  {gain !== null && <span className={gain >= 0 ? "pos" : "neg"}>{gain >= 0 ? "▲ +" : "▼ −"}{rupiah(Math.abs(gain))} dari setoran {rupiah(g.saved_amount)}</span>}
-                  {gain === null && <span className="muted">total setoran</span>}
-                </div>
-                {pct !== null && (
-                  <>
-                    <div className="bar"><i style={{ width: `${Math.min(pct, 100)}%` }} /></div>
-                    <div className="muted small">{pct}% dari target {rupiah(g.target_amount)}</div>
-                  </>
+          <section key={g.id} className="panel flush">
+            <div className="li">
+              <span className="ico"><Icon name={k.icon} size={20} /></span>
+              <div className="mid">
+                <div className="t">{g.name}</div>
+                <div className="s">{k.label}{g.grams ? ` · ${gram(g.grams)}` : ""}{g.deadline ? ` · tenggat ${g.deadline}` : ""}</div>
+              </div>
+              <form action={deleteGoal}><input type="hidden" name="id" value={g.id} /><button className="tbtn" aria-label={`Hapus ${g.name}`}><Icon name="trash" size={18} /></button></form>
+            </div>
+            <div className="ins" style={{ paddingTop: 0 }}>
+              <b className="big">{rupiah(value)}</b>
+              <p>
+                {gain !== null
+                  ? <span className={gain >= 0 ? "pos" : "neg"}>{gain >= 0 ? "▲ +" : "▼ −"}{rupiah(Math.abs(gain))}</span>
+                  : <span>total setoran</span>}
+                {gain !== null && <> dari setoran {rupiah(g.saved_amount)}</>}
+              </p>
+              {pct !== null && <><div className="bar"><i style={{ width: `${Math.min(pct, 100)}%` }} /></div><p>{pct}% dari target {rupiah(g.target_amount)}</p></>}
+            </div>
+
+            <details className="manage">
+              <summary>Setor, tarik, atau perbarui nilai</summary>
+              <div className="body">
+                <form action={moveGoal} className="inline">
+                  <input type="hidden" name="id" value={g.id} />
+                  <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
+                  {g.kind === "emas" && <input name="grams" inputMode="decimal" placeholder="Gram" aria-label="Gram" style={{ maxWidth: 110 }} />}
+                  <button name="direction" value="deposit">Setor</button>
+                  <button name="direction" value="withdraw" className="ghost">Tarik</button>
+                </form>
+                <form action={setGoalValue} className="inline">
+                  <input type="hidden" name="id" value={g.id} />
+                  <input name="current_value" inputMode="numeric" placeholder="Nilai sekarang (Rp)" defaultValue={g.current_value ?? ""} />
+                  <button className="ghost">Perbarui nilai</button>
+                </form>
+                {historyOf(g.id).length > 0 && (
+                  <ul className="history">
+                    {historyOf(g.id).map((e) => (
+                      <li key={e.id}>
+                        <span className="muted">{e.occurred_on}{e.grams ? ` · ${e.grams > 0 ? "+" : "−"}${gram(Math.abs(e.grams))}` : ""}{e.note ? ` · ${e.note}` : ""}</span>
+                        <b className={e.amount > 0 ? "pos" : "neg"}>{e.amount > 0 ? "+" : "−"}{rupiah(Math.abs(e.amount))}</b>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
-            </div>
-
-            <div className="actions">
-              <form action={moveGoal} className="inline">
-                <input type="hidden" name="id" value={g.id} />
-                <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
-                {g.kind === "emas" && <input name="grams" inputMode="decimal" placeholder="Gram" aria-label="Gram" style={{ maxWidth: 90 }} />}
-                <button name="direction" value="deposit">Setor</button>
-                <button name="direction" value="withdraw" className="ghost">Tarik</button>
-              </form>
-              <form action={setGoalValue} className="inline">
-                <input type="hidden" name="id" value={g.id} />
-                <input name="current_value" inputMode="numeric" placeholder="Nilai sekarang (Rp)" defaultValue={g.current_value ?? ""} />
-                <button className="ghost">Perbarui nilai</button>
-              </form>
-            </div>
-
-            {historyOf(g.id).length > 0 && (
-              <ul className="history">
-                {historyOf(g.id).map((e) => (
-                  <li key={e.id}>
-                    <span className="muted">{e.occurred_on}{e.grams ? ` · ${e.grams > 0 ? "+" : "−"}${gram(Math.abs(e.grams))}` : ""}{e.note ? ` · ${e.note}` : ""}</span>
-                    <b className={e.amount > 0 ? "pos" : "neg"}>{e.amount > 0 ? "+" : "−"}{rupiah(Math.abs(e.amount))}</b>
-                  </li>
-                ))}
-              </ul>
-            )}
+            </details>
           </section>
         );
       })}
+
+      <details className="add" open={rows.length === 0}>
+        <summary><span className="dash"><Icon name="plus" size={20} /></span>Tambah tabungan atau investasi</summary>
+        <div className="body">
+          <form action={addGoal} className="form">
+            <input name="name" placeholder="Nama (mis. Emas Antam, BBCA, Dana darurat)" required />
+            <select name="kind" defaultValue="dana_darurat" aria-label="Jenis">
+              {SAVING_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+            </select>
+            <input name="saved_amount" inputMode="numeric" placeholder="Saldo awal (Rp)" />
+            <input name="grams" inputMode="decimal" placeholder="Gram awal (khusus emas)" />
+            <input name="target_amount" inputMode="numeric" placeholder="Target (opsional)" />
+            <input name="deadline" type="date" aria-label="Tenggat (opsional)" />
+            <button>Tambah</button>
+          </form>
+        </div>
+      </details>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { addTarget, setTargetProgress, deleteTarget } from "@/lib/actions";
 import { TargetItem } from "@/components/TargetPanel";
+import Icon from "@/components/Icon";
 import { today } from "@/lib/format";
 import { TARGET_KINDS, targetProgress, earliestNeeded } from "@/lib/targets";
 
@@ -21,18 +22,18 @@ export default async function Targets() {
 
   return (
     <>
-      <h1>Target</h1>
+      <header className="pagehead"><div><h1>Target</h1><p>Target sendiri, satuan sendiri.</p></div></header>
 
       {rows.length === 0 && (
-        <section className="panel"><p className="muted">Belum ada target. Tambahkan di bawah, mis. emas 10 gram, tabungan Rp 100 jt, atau dana darurat.</p></section>
+        <section className="panel"><div className="empty">Belum ada target. Tambahkan di bawah, mis. emas 10 gram, tabungan Rp 100 jt, atau dana darurat.</div></section>
       )}
 
       {rows.map((t) => {
         const p = targetProgress(t, goalRows, entries ?? [], now);
         return (
-          <section key={t.id} className="panel">
+          <section key={t.id} className="panel flush">
             <TargetItem p={p} />
-            <div className="actions-row">
+            <div className="actions-row" style={{ padding: "0 22px 18px", marginTop: 0 }}>
               {t.kind === "manual" && (
                 <form action={setTargetProgress} className="inline-form">
                   <input type="hidden" name="id" value={t.id} />
@@ -46,32 +47,34 @@ export default async function Targets() {
         );
       })}
 
-      <section className="panel">
-        <div className="panel-head"><h2>Tambah target</h2></div>
-        <form action={addTarget} className="form tform">
-          <select name="kind" defaultValue="gold" aria-label="Jenis target">
-            {TARGET_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-          </select>
-          <input name="name" placeholder="Nama (mis. Dana darurat, Baca buku)" aria-label="Nama" />
-          <input name="target_value" inputMode="decimal" placeholder="Target (gram, Rp, atau jumlah)" aria-label="Target" required />
-          <input name="year" inputMode="numeric" defaultValue={year} aria-label="Tahun" style={{ maxWidth: 110 }} required />
-          <select name="goal_id" className="k-goal" defaultValue="" aria-label="Tabungan">
-            <option value="" disabled>Pilih tabungan…</option>
-            {goalRows.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
-          <input name="start_value" inputMode="numeric" className="k-savings" placeholder="Tabungan saat mulai (Rp)" aria-label="Tabungan saat mulai" />
-          <input name="start_on" type="date" className="k-savings" defaultValue={now} aria-label="Tanggal mulai" />
-          <input name="unit" className="k-manual" placeholder="Satuan (mis. buku, kg; kosong = Rp)" aria-label="Satuan" />
-          <input name="current_value" inputMode="decimal" className="k-manual" placeholder="Progres sekarang" aria-label="Progres sekarang" />
-          <button>Tambah</button>
-        </form>
-        <ul className="muted small hints">
-          <li><b>Emas (gram):</b> gram yang dibeli sepanjang tahun itu, mulai dari 0. Isi gram saat Setor di menu Tabungan.</li>
-          <li><b>Total tabungan:</b> saldo "tabungan saat mulai" pada tanggal itu, ditambah setoran bersih sesudahnya. Kosongkan untuk mulai dari Rp 0 pada 1 Januari.</li>
-          <li><b>Satu tabungan:</b> mengikuti saldo satu item di menu Tabungan, mis. dana darurat.</li>
-          <li><b>Target lain:</b> progresnya kamu isi sendiri, dengan satuan bebas.</li>
-        </ul>
-      </section>
+      <details className="add" open={rows.length === 0}>
+        <summary><span className="dash"><Icon name="plus" size={20} /></span>Tambah target</summary>
+        <div className="body">
+          <form action={addTarget} className="form tform">
+            <select name="kind" defaultValue="gold" aria-label="Jenis target">
+              {TARGET_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+            </select>
+            <input name="name" placeholder="Nama (mis. Dana darurat, Baca buku)" aria-label="Nama" />
+            <input name="target_value" inputMode="decimal" placeholder="Target (gram, Rp, atau jumlah)" aria-label="Target" required />
+            <input name="year" inputMode="numeric" defaultValue={year} aria-label="Tahun" required />
+            <select name="goal_id" className="k-goal" defaultValue="" aria-label="Tabungan">
+              <option value="" disabled>Pilih tabungan…</option>
+              {goalRows.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+            <input name="start_value" inputMode="numeric" className="k-savings" placeholder="Tabungan saat mulai (Rp)" aria-label="Tabungan saat mulai" />
+            <input name="start_on" type="date" className="k-savings" defaultValue={now} aria-label="Tanggal mulai" />
+            <input name="unit" className="k-manual" placeholder="Satuan (mis. buku, kg; kosong = Rp)" aria-label="Satuan" />
+            <input name="current_value" inputMode="decimal" className="k-manual" placeholder="Progres sekarang" aria-label="Progres sekarang" />
+            <button>Tambah</button>
+          </form>
+          <ul className="muted small hints">
+            <li><b>Emas (gram):</b> gram yang dibeli sepanjang tahun itu, mulai dari 0. Isi gram saat Setor di menu Tabungan.</li>
+            <li><b>Total tabungan:</b> saldo "tabungan saat mulai" pada tanggal itu, ditambah setoran bersih sesudahnya. Kosongkan untuk mulai dari Rp 0 pada 1 Januari.</li>
+            <li><b>Satu tabungan:</b> mengikuti saldo satu item di menu Tabungan, mis. dana darurat.</li>
+            <li><b>Target lain:</b> progresnya kamu isi sendiri, dengan satuan bebas.</li>
+          </ul>
+        </div>
+      </details>
     </>
   );
 }

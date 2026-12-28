@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   summarize, lastMonths, parseMonth, shiftMonth, keyOf, monthRange, rangeLabel, budgetUsage, savingsSummary, savingValue,
+  dailyTotals, calendarCells, monthProgress, paceOf,
 } from "../lib/dashboard.js";
 
 const now = new Date(2026, 9, 19); // 19 Okt 2026
@@ -112,4 +113,58 @@ test("savingsSummary: nilai sekarang menggantikan setoran bila diisi, untung/rug
 test("savingsSummary: tanpa aset yang dilacak, gain null", () => {
   assert.equal(savingsSummary([{ saved_amount: 100, current_value: null }]).gain, null);
   assert.equal(savingsSummary([]).value, 0);
+});
+
+test("summarize: kategori pemasukan bulan ini diurutkan dengan porsinya", () => {
+  const s = summarize([
+    { type: "income", amount: 800, category: "Gaji", occurred_on: "2026-10-01" },
+    { type: "income", amount: 200, category: "Bonus", occurred_on: "2026-10-05" },
+    { type: "income", amount: 999, category: "Gaji", occurred_on: "2026-09-01" }, // bulan lain
+  ], now);
+  assert.deepEqual(s.incomeCategories.map((c) => [c.label, c.value, c.share]), [["Gaji", 800, 80], ["Bonus", 200, 20]]);
+});
+
+test("dailyTotals: menjumlah per hari dan hanya bulan terpilih", () => {
+  const d = dailyTotals([
+    { type: "expense", amount: 10, occurred_on: "2026-10-02" },
+    { type: "expense", amount: 5, occurred_on: "2026-10-02" },
+    { type: "income", amount: 100, occurred_on: "2026-10-02" },
+    { type: "expense", amount: 7, occurred_on: "2026-09-30" },
+  ], new Date(2026, 9, 1));
+  assert.deepEqual(d, { "2026-10-02": { income: 100, expense: 15 } });
+});
+
+test("calendarCells: minggu mulai Senin, sel kosong di depan, hari ini dan masa depan", () => {
+  // 1 Okt 2026 = Kamis -> 3 sel kosong (Sen, Sel, Rab)
+  const ref = new Date(2026, 9, 1);
+  const cells = calendarCells(ref, { "2026-10-02": { income: 0, expense: 50 }, "2026-10-03": { income: 0, expense: 100 } }, "2026-10-19");
+  assert.equal(cells.length, 3 + 31);
+  assert.deepEqual(cells.slice(0, 3), [null, null, null]);
+  const d = (n) => cells[2 + n];
+  assert.equal(d(1).day, 1);
+  assert.equal(d(3).heat, 1);
+  assert.equal(d(2).heat, 0.5);
+  assert.equal(d(19).today, true);
+  assert.equal(d(18).future, false);
+  assert.equal(d(20).future, true);
+});
+
+test("calendarCells: bulan yang diawali Senin tidak punya sel kosong", () => {
+  // 1 Jun 2026 = Senin
+  assert.equal(calendarCells(new Date(2026, 5, 1), {}, "2026-06-10")[0].day, 1);
+});
+
+test("monthProgress: bulan berjalan, lalu, dan depan", () => {
+  const ref = (y, m) => new Date(y, m, 1);
+  assert.deepEqual(monthProgress(ref(2026, 11), "2026-12-26"), { day: 26, days: 31, left: 5, current: true });
+  assert.deepEqual(monthProgress(ref(2026, 10), "2026-12-26"), { day: 30, days: 30, left: 0, current: false });
+  assert.deepEqual(monthProgress(ref(2027, 0), "2026-12-26"), { day: 0, days: 31, left: 31, current: false });
+});
+
+test("paceOf: aman, terlalu cepat, dan lewat batas", () => {
+  assert.equal(paceOf(40, 50).tone, "ok");
+  assert.equal(paceOf(70, 50).tone, "near");
+  assert.equal(paceOf(30, 5).tone, "ok"); // di bawah 50% tidak dianggap terlalu cepat
+  assert.equal(paceOf(101, 100).tone, "over");
+  assert.equal(paceOf(95, 90).label, "Hampir habis");
 });

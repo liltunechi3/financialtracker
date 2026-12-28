@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import DashboardView from "@/components/DashboardView";
-import { summarize, sixMonthsAgoStart, parseMonth, monthRange, budgetUsage, savingsSummary } from "@/lib/dashboard";
+import { summarize, sixMonthsAgoStart, parseMonth, monthRange, budgetUsage, savingsSummary, dailyTotals, calendarCells, monthProgress } from "@/lib/dashboard";
 import { loanStats } from "@/lib/loans";
 import { billsForMonth } from "@/lib/bills";
 import { targetProgress, earliestNeeded } from "@/lib/targets";
@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Dashboard({ searchParams }) {
   const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
   const ref = parseMonth(searchParams?.month);
   const { from, to } = monthRange(ref);
 
@@ -48,6 +49,9 @@ export default async function Dashboard({ searchParams }) {
       targets={activeTargets.map((t) => targetProgress(t, goalRows, targetEntries ?? [], today()))}
       recent={transactions.filter((t) => t.occurred_on >= from).slice(0, 6)}
       month={ref}
+      cells={calendarCells(ref, dailyTotals(transactions, ref), today())}
+      progress={monthProgress(ref, today())}
+      name={(user?.email ?? "").split("@")[0] || "kamu"}
     />
   );
 }
