@@ -4,6 +4,7 @@ import { TargetItem } from "@/components/TargetPanel";
 import Icon from "@/components/Icon";
 import { today } from "@/lib/format";
 import { TARGET_KINDS, targetProgress, earliestNeeded } from "@/lib/targets";
+import MoneyInput from "@/components/MoneyInput";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export default async function Targets() {
               {t.kind === "manual" && (
                 <form action={setTargetProgress} className="inline-form">
                   <input type="hidden" name="id" value={t.id} />
-                  <input name="current_value" inputMode="decimal" placeholder={`Progres sekarang (${t.unit})`} aria-label="Progres sekarang" required />
+                  <MoneyInput name="current_value" decimals={3} placeholder={`Progres sekarang (${t.unit})`} aria-label="Progres sekarang" required />
                   <button>Perbarui progres</button>
                 </form>
               )}
@@ -55,16 +56,16 @@ export default async function Targets() {
               {TARGET_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
             </select>
             <input name="name" placeholder="Nama (mis. Dana darurat, Baca buku)" aria-label="Nama" />
-            <input name="target_value" inputMode="decimal" placeholder="Target (gram, Rp, atau jumlah)" aria-label="Target" required />
+            <MoneyInput name="target_value" decimals={3} placeholder="Target (gram, Rp, atau jumlah)" aria-label="Target" required />
             <input name="year" inputMode="numeric" defaultValue={year} aria-label="Tahun" required />
             <select name="goal_id" className="k-goal" defaultValue="" aria-label="Tabungan">
               <option value="" disabled>Pilih tabungan…</option>
               {goalRows.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
-            <input name="start_value" inputMode="numeric" className="k-savings" placeholder="Tabungan saat mulai (Rp)" aria-label="Tabungan saat mulai" />
+            <MoneyInput name="start_value" className="k-savings" placeholder="Tabungan saat mulai (Rp)" aria-label="Tabungan saat mulai" />
             <input name="start_on" type="date" className="k-savings" defaultValue={now} aria-label="Tanggal mulai" />
             <input name="unit" className="k-manual" placeholder="Satuan (mis. buku, kg; kosong = Rp)" aria-label="Satuan" />
-            <input name="current_value" inputMode="decimal" className="k-manual" placeholder="Progres sekarang" aria-label="Progres sekarang" />
+            <MoneyInput name="current_value" decimals={3} className="k-manual" placeholder="Progres sekarang" aria-label="Progres sekarang" />
             <button>Tambah</button>
           </form>
           <ul className="muted small hints">

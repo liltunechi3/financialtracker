@@ -4,6 +4,7 @@ import { createLoan } from "@/lib/actions";
 import Icon from "@/components/Icon";
 import { rupiah, today, daysUntil } from "@/lib/format";
 import { loanStats } from "@/lib/loans";
+import MoneyInput from "@/components/MoneyInput";
 
 export const dynamic = "force-dynamic";
 
@@ -61,8 +62,8 @@ export default async function Loans() {
           <form action={createLoan} className="form">
             <input name="name" placeholder="Nama (mis. KPR, Motor, Paylater)" required />
             <input name="lender" placeholder="Pemberi pinjaman (opsional)" />
-            <input name="principal" inputMode="numeric" placeholder="Pokok pinjaman (Rp)" required />
-            <input name="annual_rate" inputMode="decimal" placeholder="Bunga per tahun (%)" required />
+            <MoneyInput name="principal" placeholder="Pokok pinjaman (Rp)" required />
+            <MoneyInput name="annual_rate" decimals={3} placeholder="Bunga per tahun (%)" required />
             <input name="tenor_months" inputMode="numeric" placeholder="Tenor (bulan)" required />
             <select name="method" defaultValue="annuity" aria-label="Metode bunga">
               <option value="annuity">Anuitas (bunga menurun)</option>

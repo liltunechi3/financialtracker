@@ -4,6 +4,7 @@ import { rupiah, iconOf, CATEGORIES } from "@/lib/format";
 import Icon from "@/components/Icon";
 import MonthPicker from "@/components/MonthPicker";
 import { parseMonth, monthRange, shiftMonth, summarize, budgetUsage } from "@/lib/dashboard";
+import MoneyInput from "@/components/MoneyInput";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export default async function Budgets({ searchParams }) {
           <form action={saveBudget} className="form">
             <input type="hidden" name="month" value={from} />
             <select name="category" aria-label="Kategori">{CATEGORIES.expense.map((c) => <option key={c}>{c}</option>)}</select>
-            <input name="monthly_limit" inputMode="numeric" placeholder="Batas bulan ini (Rp)" required />
+            <MoneyInput name="monthly_limit" placeholder="Batas bulan ini (Rp)" required />
             <button>Simpan</button>
           </form>
         </div>

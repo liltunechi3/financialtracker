@@ -3,6 +3,7 @@ import { addSource, deleteSource, setDefaultSource, addTransfer } from "@/lib/ac
 import Icon from "@/components/Icon";
 import { rupiah, today, dayLabel } from "@/lib/format";
 import { SOURCE_KINDS, groupSources, totalBalance, withBalances } from "@/lib/sources";
+import MoneyInput from "@/components/MoneyInput";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,7 @@ export default async function Sources() {
             <select name="kind" defaultValue="bank" aria-label="Jenis">
               {SOURCE_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
             </select>
-            <input name="opening_balance" inputMode="numeric" placeholder="Saldo sekarang (Rp)" />
+            <MoneyInput name="opening_balance" negative placeholder="Saldo sekarang (Rp)" />
             <label>Per tanggal <input name="opening_date" type="date" defaultValue={today()} /></label>
             <button>Tambah</button>
           </form>
@@ -72,7 +73,7 @@ export default async function Sources() {
             <form action={addTransfer} className="form">
               <select name="from_wallet" aria-label="Dari" defaultValue={rows[0].id}>{rows.map((w) => <option key={w.id} value={w.id}>Dari {w.name}</option>)}</select>
               <select name="to_wallet" aria-label="Ke" defaultValue={rows[1].id}>{rows.map((w) => <option key={w.id} value={w.id}>Ke {w.name}</option>)}</select>
-              <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
+              <MoneyInput name="amount" placeholder="Jumlah (Rp)" required />
               <input name="note" placeholder="Catatan (opsional)" />
               <input name="occurred_on" type="date" defaultValue={today()} aria-label="Tanggal" />
               <button>Pindahkan</button>
