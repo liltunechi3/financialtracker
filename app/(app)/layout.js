@@ -4,7 +4,7 @@ import Icon from "@/components/Icon";
 import { SideNav, Dock } from "@/components/Nav";
 import ThemeToggle from "@/components/ThemeToggle";
 import { logout } from "@/lib/actions";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/user";
 
 function Logo() {
   return (
@@ -13,7 +13,7 @@ function Logo() {
 }
 
 export default async function AppLayout({ children }) {
-  const { data: { user } } = await createClient().auth.getUser();
+  const user = await getUser();
   const email = user?.email ?? "";
 
   return (
