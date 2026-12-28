@@ -3,16 +3,17 @@ import { createClient } from "@/lib/supabase/server";
 import { addTransaction, deleteTransaction } from "@/lib/actions";
 import { rupiah, today, dayLabel, iconOf, CATEGORIES } from "@/lib/format";
 import Icon from "@/components/Icon";
+import TxForm from "@/components/TxForm";
 import MonthPicker from "@/components/MonthPicker";
 import { parseMonth, monthRange, keyOf } from "@/lib/dashboard";
 
 export const dynamic = "force-dynamic";
 
-const FILTERS = [["", "Semua"], ["expense", "Pengeluaran"], ["income", "Pemasukan"]];
+const FILTERS = [["", "Semua"], ["expense", "Pengeluaran"], ["income", "Pemasukan"], ["saving", "Tabungan"]];
 
 export default async function Transactions({ searchParams }) {
-  const type = searchParams?.type === "income" ? "income" : "expense";
-  const filter = ["expense", "income"].includes(searchParams?.f) ? searchParams.f : "";
+  const type = ["income", "saving"].includes(searchParams?.type) ? searchParams.type : "expense";
+  const filter = ["expense", "income", "saving"].includes(searchParams?.f) ? searchParams.f : "";
   const q = String(searchParams?.q ?? "").trim().toLowerCase().slice(0, 60);
   const ref = parseMonth(searchParams?.month);
   const { from, to } = monthRange(ref);
@@ -20,10 +21,12 @@ export default async function Transactions({ searchParams }) {
   // Form diisi tanggal hari ini bila bulan terpilih bulan berjalan, selain itu tanggal 1 bulan itu.
   const defaultDate = today().startsWith(mk) ? today() : from;
   const supabase = createClient();
-  const { data } = await supabase
-    .from("transactions").select("*").eq("status", "posted")
-    .gte("occurred_on", from).lt("occurred_on", to)
-    .order("occurred_on", { ascending: false }).order("created_at", { ascending: false });
+  const [{ data }, { data: goals }] = await Promise.all([
+    supabase.from("transactions").select("*").eq("status", "posted")
+      .gte("occurred_on", from).lt("occurred_on", to)
+      .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("goals").select("id, name, kind").order("created_at"),
+  ]);
 
   const rows = (data ?? []).filter((t) =>
     (!filter || t.type === filter) && (!q || `${t.note ?? ""} ${t.category}`.toLowerCase().includes(q)));
@@ -44,19 +47,10 @@ export default async function Transactions({ searchParams }) {
       <details className="add" id="tambah" open>
         <summary><span className="dash"><Icon name="plus" size={20} /></span>Catat transaksi</summary>
         <div className="body">
-          <form action={addTransaction} className="form">
-            <select name="type" defaultValue={type} aria-label="Jenis">
-              <option value="expense">Pengeluaran</option>
-              <option value="income">Pemasukan</option>
-            </select>
-            <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
-            <select name="category" aria-label="Kategori">
-              {[...new Set([...CATEGORIES.expense, ...CATEGORIES.income])].map((c) => <option key={c}>{c}</option>)}
-            </select>
-            <input name="note" placeholder="Catatan (opsional)" />
-            <input name="occurred_on" type="date" defaultValue={defaultDate} aria-label="Tanggal" />
-            <button>Tambah</button>
-          </form>
+          <TxForm
+            action={addTransaction} goals={goals ?? []} defaultType={type} defaultDate={defaultDate}
+            categories={[...new Set([...CATEGORIES.expense, ...CATEGORIES.income])]}
+          />
         </div>
       </details>
 

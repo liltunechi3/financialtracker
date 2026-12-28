@@ -62,13 +62,14 @@ export default function DashboardView({ s, usage, goals, savings, loans, bills, 
 
       <section className="hero">
         <span className="k">Sisa bulan ini</span>
-        <b className="v">{money(s.net)}</b>
+        <b className="v">{money(s.left)}</b>
         <div className="sub">
-          {s.income > 0 ? <><span className={s.net >= 0 ? "pos" : "neg"}>{s.savingsRate}%</span> dari pemasukan tersisa</> : "Belum ada pemasukan bulan ini"}
+          {s.income > 0 ? <><span className={s.left >= 0 ? "pos" : "neg"}>{Math.round((s.left / s.income) * 100)}%</span> dari pemasukan tersisa</> : "Belum ada pemasukan bulan ini"}
         </div>
         <div className="two">
           <div><span className="k">Pemasukan</span><b>{rupiah(s.income)}</b></div>
           <div><span className="k">Pengeluaran</span><b>{rupiah(s.expense)}</b></div>
+          {s.saved > 0 && <div><span className="k">Ditabung</span><b>{rupiah(s.saved)}</b></div>}
         </div>
         {s.income > 0 && <div className="bar"><i style={{ width: `${Math.min(100, Math.round((s.expense / s.income) * 100))}%` }} /></div>}
         <p className="note">
