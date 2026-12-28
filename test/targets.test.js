@@ -129,7 +129,8 @@ test("targetAmount: angka baku dari kolom angka dibaca desimal, teks Indonesia t
   assert.equal(targetAmount("1.125", "gram"), 1.125); // bukan 1125
   assert.equal(targetAmount("62.5", "buku"), 62.5);
   assert.equal(targetAmount("100000000", "Rp"), 100000000);
-  assert.equal(targetAmount("20000.3", "Rp"), 20000);   // rupiah dibulatkan
+  assert.equal(targetAmount("20000.3", "Rp"), 20000.3); // rupiah boleh sen
+  assert.equal(targetAmount("20000.456", "Rp"), 20000.46); // dibulatkan ke 2 desimal
   assert.equal(targetAmount("1.250.000", "Rp"), 1250000); // teks gaya Indonesia
   assert.equal(targetAmount("62,5", "buku"), 62.5);
   assert.equal(targetAmount("", "buku"), null);
