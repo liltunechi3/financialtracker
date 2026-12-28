@@ -58,7 +58,7 @@ export function SegBar({ items }) {
   return (
     <div className="segbar" aria-hidden="true">
       {items.map((c, i) => (
-        <i key={c.label} title={c.label} style={{ width: `${(c.value / total) * 100}%`, opacity: Math.max(0.16, 1 - i * 0.17) }} />
+        <i key={c.label} title={c.label} style={{ width: `${(c.value / total) * 100}%`, opacity: Math.max(0.14, 1 - i * 0.42) }} />
       ))}
     </div>
   );

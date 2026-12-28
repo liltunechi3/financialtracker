@@ -258,3 +258,5 @@ label { color:var(--muted); font-size:14px; display:inline-flex; align-items:cen
 .tile .foot.pos { color:var(--pos); } .tile .foot.neg { color:var(--neg); }
 .panel.copybar { padding:18px 22px; }
 form.li { cursor:default; }
+
+.ico.neg { color:var(--neg); } .ico.warn { color:var(--warn); } .ico.pos { color:var(--pos); }
