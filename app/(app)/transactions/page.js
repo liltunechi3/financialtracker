@@ -1,55 +1,91 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { addTransaction, deleteTransaction } from "@/lib/actions";
-import { rupiah, today, CATEGORIES } from "@/lib/format";
+import { rupiah, today, dayLabel, iconOf, CATEGORIES } from "@/lib/format";
+import Icon from "@/components/Icon";
 import MonthPicker from "@/components/MonthPicker";
 import { parseMonth, monthRange, keyOf } from "@/lib/dashboard";
 
 export const dynamic = "force-dynamic";
 
+const FILTERS = [["", "Semua"], ["expense", "Pengeluaran"], ["income", "Pemasukan"]];
+
 export default async function Transactions({ searchParams }) {
   const type = searchParams?.type === "income" ? "income" : "expense";
+  const filter = ["expense", "income"].includes(searchParams?.f) ? searchParams.f : "";
+  const q = String(searchParams?.q ?? "").trim().toLowerCase().slice(0, 60);
   const ref = parseMonth(searchParams?.month);
   const { from, to } = monthRange(ref);
+  const mk = keyOf(ref);
   // Form diisi tanggal hari ini bila bulan terpilih bulan berjalan, selain itu tanggal 1 bulan itu.
-  const defaultDate = today().startsWith(keyOf(ref)) ? today() : from;
+  const defaultDate = today().startsWith(mk) ? today() : from;
   const { data } = await createClient()
     .from("transactions").select("*")
     .gte("occurred_on", from).lt("occurred_on", to)
     .order("occurred_on", { ascending: false }).order("created_at", { ascending: false });
 
+  const rows = (data ?? []).filter((t) =>
+    (!filter || t.type === filter) && (!q || `${t.note ?? ""} ${t.category}`.toLowerCase().includes(q)));
+  const days = [];
+  for (const t of rows) {
+    const last = days.at(-1);
+    if (last?.date === t.occurred_on) last.items.push(t);
+    else days.push({ date: t.occurred_on, items: [t] });
+  }
+  const net = (items) => items.reduce((a, t) => a + (t.type === "income" ? 1 : -1) * Number(t.amount), 0);
+  const chipHref = (f) => `/transactions?month=${mk}${f ? `&f=${f}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+
   return (
     <>
-      <h1>Transaksi</h1>
+      <header className="pagehead"><div><h1>Transaksi</h1><p>Uangmu lari ke mana aja?</p></div></header>
       <MonthPicker path="/transactions" month={ref} />
-      <form action={addTransaction} className="panel form">
-        <select name="type" defaultValue={type}>
-          <option value="expense">Pengeluaran</option>
-          <option value="income">Pemasukan</option>
-        </select>
-        <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
-        <select name="category">
-          {[...new Set([...CATEGORIES.expense, ...CATEGORIES.income])].map((c) => <option key={c}>{c}</option>)}
-        </select>
-        <input name="note" placeholder="Catatan (opsional)" />
-        <input name="occurred_on" type="date" defaultValue={defaultDate} />
-        <button>Tambah</button>
-      </form>
 
-      <section className="panel">
-        {(data ?? []).length === 0 && <p className="muted">Belum ada transaksi di bulan ini.</p>}
-        {(data ?? []).map((t) => (
-          <div className="row" key={t.id}>
-            <div>
-              <b>{t.category}</b>{t.note ? ` · ${t.note}` : ""}
-              <div className="muted">{t.occurred_on}</div>
-            </div>
-            <div className="right">
-              <b className={t.type === "income" ? "pos" : "neg"}>{t.type === "income" ? "+" : "−"}{rupiah(t.amount)}</b>
-              <form action={deleteTransaction}><input type="hidden" name="id" value={t.id} /><button className="ghost">Hapus</button></form>
-            </div>
-          </div>
-        ))}
-      </section>
+      <details className="add" id="tambah" open>
+        <summary><span className="dash"><Icon name="plus" size={20} /></span>Catat transaksi</summary>
+        <div className="body">
+          <form action={addTransaction} className="form">
+            <select name="type" defaultValue={type} aria-label="Jenis">
+              <option value="expense">Pengeluaran</option>
+              <option value="income">Pemasukan</option>
+            </select>
+            <input name="amount" inputMode="numeric" placeholder="Jumlah (Rp)" required />
+            <select name="category" aria-label="Kategori">
+              {[...new Set([...CATEGORIES.expense, ...CATEGORIES.income])].map((c) => <option key={c}>{c}</option>)}
+            </select>
+            <input name="note" placeholder="Catatan (opsional)" />
+            <input name="occurred_on" type="date" defaultValue={defaultDate} aria-label="Tanggal" />
+            <button>Tambah</button>
+          </form>
+        </div>
+      </details>
+
+      <form method="get" className="search">
+        <input type="hidden" name="month" value={mk} />
+        {filter && <input type="hidden" name="f" value={filter} />}
+        <Icon name="search" size={20} />
+        <input name="q" defaultValue={q} placeholder="Cari catatan atau kategori…" aria-label="Cari" />
+      </form>
+      <div className="fchips">
+        {FILTERS.map(([f, label]) => <Link key={label} href={chipHref(f)} className={`fchip${filter === f ? " on" : ""}`}>{label}</Link>)}
+      </div>
+
+      {days.length === 0 && <section className="panel"><div className="empty">{q || filter ? "Tidak ada transaksi yang cocok." : "Belum ada transaksi di bulan ini."}</div></section>}
+      {days.map((d) => {
+        const n = net(d.items);
+        return (
+          <section className="panel flush" key={d.date}>
+            <div className="dayhead"><span>{dayLabel(d.date)}</span><b>{n < 0 ? "−" : n > 0 ? "+" : ""}{rupiah(Math.abs(n))}</b></div>
+            {d.items.map((t) => (
+              <div className="li" key={t.id}>
+                <span className="ico"><Icon name={iconOf(t.category)} size={20} /></span>
+                <div className="mid"><div className="t">{t.note || t.category}</div><div className="s">{t.category}</div></div>
+                <div className="end"><b className={t.type === "income" ? "pos" : ""}>{t.type === "income" ? "+" : "−"}{rupiah(t.amount)}</b></div>
+                <form action={deleteTransaction}><input type="hidden" name="id" value={t.id} /><button className="tbtn" aria-label="Hapus transaksi"><Icon name="trash" size={18} /></button></form>
+              </div>
+            ))}
+          </section>
+        );
+      })}
     </>
   );
 }

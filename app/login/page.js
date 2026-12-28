@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormState } from "react-dom";
+import Icon from "@/components/Icon";
 import { login, signup } from "@/lib/actions";
 
 export default function LoginPage() {
@@ -10,8 +11,9 @@ export default function LoginPage() {
 
   return (
     <main className="auth">
-      <h1>💰 FinTrack</h1>
-      <p className="muted">Masuk untuk melihat keuanganmu.</p>
+      <div className="logo"><i><Icon name="wallet" size={18} /></i>FinTrack</div>
+      <h1>Selamat datang</h1>
+      <p className="lead">Masuk untuk melihat keuanganmu.</p>
       <form className="stack">
         <input name="email" type="email" placeholder="Email" required autoComplete="email" />
         <input name="password" type="password" placeholder="Password (min. 6 karakter)" minLength={6} required autoComplete="current-password" />

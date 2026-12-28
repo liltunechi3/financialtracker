@@ -14,36 +14,38 @@ export function TargetItem({ p }) {
   const f = (n) => fmtUnit(p.unit, n);
   return (
     <div className="titem">
-      <div className="row-lite">
-        <span><b>{p.name}</b> <span className="muted small">{p.year}</span></span>
+      <div className="row">
+        <span className="nm">{p.name} <span className="muted small">{p.year}</span></span>
         <span><b>{f(p.value)}</b> <span className="muted">/ {f(p.target)}</span></span>
       </div>
       <div className="bar"><i style={bar(p.pct)} /></div>
-      {p.done ? (
-        <div className="pos small">Target tercapai</div>
-      ) : p.monthsLeft === 0 ? (
-        <div className="neg small">Tahun target sudah lewat, kurang {f(p.remaining)}</div>
-      ) : (
-        <>
-          <div className="muted small">perlu {f(p.perMonth)} per bulan · {p.monthsLeft} bulan lagi</div>
-          {(p.kind === "gold" || p.kind === "manual") && (
-            !p.started
-              ? <div className="muted small">mulai dihitung 1 Januari {p.year}, dari 0</div>
-              : p.behind > 0
-                ? <div className="warn small">tertinggal {f(p.behind)} dari rencana</div>
-                : <div className="pos small">di jalur</div>
-          )}
-        </>
-      )}
-      {p.kind === "savings" && (
-        <div className="muted small">
-          {p.pct}% · {p.start > 0
-            ? `mulai ${rupiah(p.start)}${p.startOn ? ` (${p.startOn})` : ""}, ditambah setoran bersih sesudahnya, termasuk beli emas`
-            : `setoran bersih ${p.year}, termasuk beli emas`}
-        </div>
-      )}
-      {p.kind === "goal" && <div className="muted small">{p.pct}% · saldo {p.goalName ?? "tabungan (sudah dihapus)"}</div>}
-      {p.kind === "gold" && <div className="muted small">{p.pct}% · gram yang dibeli sepanjang {p.year}</div>}
+      <div className="lines">
+        {p.done ? (
+          <div className="pos small">Target tercapai</div>
+        ) : p.monthsLeft === 0 ? (
+          <div className="neg small">Tahun target sudah lewat, kurang {f(p.remaining)}</div>
+        ) : (
+          <>
+            <div className="muted small">perlu {f(p.perMonth)} per bulan · {p.monthsLeft} bulan lagi</div>
+            {(p.kind === "gold" || p.kind === "manual") && (
+              !p.started
+                ? <div className="muted small">mulai dihitung 1 Januari {p.year}, dari 0</div>
+                : p.behind > 0
+                  ? <div className="warn small">tertinggal {f(p.behind)} dari rencana</div>
+                  : <div className="pos small">di jalur</div>
+            )}
+          </>
+        )}
+        {p.kind === "savings" && (
+          <div className="muted small">
+            {p.pct}% · {p.start > 0
+              ? `mulai ${rupiah(p.start)}${p.startOn ? ` (${p.startOn})` : ""}, ditambah setoran bersih sesudahnya, termasuk beli emas`
+              : `setoran bersih ${p.year}, termasuk beli emas`}
+          </div>
+        )}
+        {p.kind === "goal" && <div className="muted small">{p.pct}% · saldo {p.goalName ?? "tabungan (sudah dihapus)"}</div>}
+        {p.kind === "gold" && <div className="muted small">{p.pct}% · gram yang dibeli sepanjang {p.year}</div>}
+      </div>
     </div>
   );
 }
@@ -52,14 +54,12 @@ export function TargetItem({ p }) {
 export default function TargetPanel({ items }) {
   const shown = items.slice(0, 4);
   return (
-    <section className="panel">
+    <section className="panel flush">
       <div className="panel-head">
         <h2>Target</h2>
         <Link href="/targets">{items.length > shown.length ? `Lihat semua (${items.length})` : "Atur"}</Link>
       </div>
-      <div className="targets">
-        {shown.map((p) => <TargetItem key={p.id} p={p} />)}
-      </div>
+      {shown.map((p) => <TargetItem key={p.id} p={p} />)}
     </section>
   );
 }
