@@ -66,3 +66,16 @@ test("nominal rupiah dengan sen: 20000,30 tampil 20.000,30 dan terkirim 20000.3"
   assert.deepEqual(formatNumber("20000,305", 2), { display: "20.000,30", raw: "20000.3" });
   assert.deepEqual(formatNumber("10000000", 2), { display: "10.000.000", raw: "10000000" });
 });
+
+test("batas digit sebelum koma: angka terlalu panjang dipotong, bukan membuat database error", () => {
+  // rupiah: 13 digit, gram: 7 digit, bunga: 3 digit
+  assert.equal(formatNumber("12345678901234567", 2).raw, "1234567890123");
+  assert.equal(formatNumber("12345678901234567", 2).display, "1.234.567.890.123");
+  assert.equal(formatNumber("123456789", 3, false, 7).raw, "1234567");
+  assert.equal(formatNumber("1234,56", 3, false, 3).raw, "123.56"); // digit ke-4 dibuang, desimal tetap masuk
+  assert.equal(formatNumber("1500", 3, false, 3).raw, "150");
+  // sesudah koma tidak terpengaruh, dan angka di batas masih utuh
+  assert.equal(formatNumber("1234567,891", 3, false, 7).raw, "1234567.891");
+  assert.equal(formatNumber("0000000012", 0).raw, "12");     // nol di depan tidak menghabiskan jatah digit
+  assert.deepEqual(numberToDisplay(20000.3, 2), { display: "20.000,3", raw: "20000.3" });
+});
