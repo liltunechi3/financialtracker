@@ -3,12 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { createLoan } from "@/lib/actions";
 import Icon from "@/components/Icon";
 import { rupiah, today, daysUntil } from "@/lib/format";
-import { loanStats } from "@/lib/loans";
+import { loanStats, LOAN_PROBLEMS } from "@/lib/loans";
 import MoneyInput from "@/components/MoneyInput";
 
 export const dynamic = "force-dynamic";
 
-export default async function Loans() {
+export default async function Loans({ searchParams }) {
   const supabase = createClient();
   const [loans, inst] = await Promise.all([
     supabase.from("loans").select("*").order("created_at"),
@@ -19,6 +19,7 @@ export default async function Loans() {
   return (
     <>
       <header className="pagehead"><div><h1>Cicilan</h1><p>Sisa bulan dan jadwal bayar.</p></div></header>
+      {LOAN_PROBLEMS[searchParams?.error] && <p className="err" role="alert" style={{ margin: "0 0 14px", fontWeight: 600 }}>{LOAN_PROBLEMS[searchParams.error]}</p>}
 
       <section className="hero">
         <span className="k">Tagihan bulan ini</span>
@@ -56,7 +57,7 @@ export default async function Loans() {
         })}
       </section>
 
-      <details className="add" open={items.length === 0}>
+      <details className="add" open={items.length === 0 || Boolean(LOAN_PROBLEMS[searchParams?.error])}>
         <summary><span className="dash"><Icon name="plus" size={20} /></span>Tambah pinjaman</summary>
         <div className="body">
           <form action={createLoan} className="form">

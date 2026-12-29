@@ -50,7 +50,7 @@ export default function TxForm({ action, goals, categories, sources = [], defaul
           {sources.map((w) => <option key={w.id} value={w.id}>{srcLabel} {w.name}</option>)}
         </select>
       )}
-      {gold && <MoneyInput name="grams" decimals={3} placeholder="Gram emas (opsional)" />}
+      {gold && <MoneyInput name="grams" decimals={3} maxInt={7} placeholder="Gram emas (opsional)" />}
       <input name="note" placeholder="Catatan (opsional)" />
       <input name="occurred_on" type="date" defaultValue={defaultDate} aria-label="Tanggal" />
       <button disabled={saving && goals.length === 0}>{saving ? "Setor" : "Tambah"}</button>

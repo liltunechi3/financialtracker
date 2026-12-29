@@ -76,7 +76,7 @@ export default async function Goals() {
                 <form action={moveGoal} className="inline">
                   <input type="hidden" name="id" value={g.id} />
                   <MoneyInput name="amount" decimals={2} placeholder="Jumlah (Rp)" required />
-                  {g.kind === "emas" && <MoneyInput name="grams" decimals={3} placeholder="Gram" aria-label="Gram" style={{ maxWidth: 110 }} />}
+                  {g.kind === "emas" && <MoneyInput name="grams" decimals={3} maxInt={7} placeholder="Gram" aria-label="Gram" style={{ maxWidth: 110 }} />}
                   <button name="direction" value="deposit">Setor</button>
                   <button name="direction" value="withdraw" className="ghost">Tarik</button>
                 </form>
@@ -110,7 +110,7 @@ export default async function Goals() {
               {SAVING_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
             </select>
             <MoneyInput name="saved_amount" decimals={2} placeholder="Saldo awal (Rp)" />
-            <MoneyInput name="grams" decimals={3} placeholder="Gram awal (khusus emas)" />
+            <MoneyInput name="grams" decimals={3} maxInt={7} placeholder="Gram awal (khusus emas)" />
             <MoneyInput name="target_amount" decimals={2} placeholder="Target (opsional)" />
             <input name="deadline" type="date" aria-label="Tenggat (opsional)" />
             <button>Tambah</button>

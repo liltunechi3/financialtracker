@@ -37,3 +37,22 @@ test("baris tanpa pinjaman induk diabaikan, tanpa data tidak error", () => {
   assert.equal(loanStats(loans, [inst("zzz", 1, 1, 1, false)]).totals.activeCount, 0);
   assert.equal(loanStats([], []).items.length, 0);
 });
+
+import { loanProblem, LOAN_PROBLEMS } from "../lib/loans.js";
+
+test("loanProblem: isian wajar lolos, bunga di atas kapasitas kolom ditolak", () => {
+  const ok = { principal: 15000000, annual_rate: 12, tenor_months: 24 };
+  assert.equal(loanProblem(ok), null);
+  assert.equal(loanProblem({ ...ok, annual_rate: 0 }), null);
+  assert.equal(loanProblem({ ...ok, annual_rate: 999.999 }), null);
+  assert.equal(loanProblem({ ...ok, annual_rate: 1000 }), "bunga");   // numeric(6,3) overflow di database
+  assert.equal(loanProblem({ ...ok, annual_rate: 1500 }), "bunga");
+  assert.equal(loanProblem({ ...ok, annual_rate: -1 }), "bunga");
+  assert.equal(loanProblem({ ...ok, annual_rate: NaN }), "bunga");
+  assert.equal(loanProblem({ ...ok, principal: 0 }), "pokok");
+  assert.equal(loanProblem({ ...ok, principal: 2e13 }), "pokok");
+  assert.equal(loanProblem({ ...ok, tenor_months: 0 }), "tenor");
+  assert.equal(loanProblem({ ...ok, tenor_months: 601 }), "tenor");
+  assert.equal(loanProblem({ ...ok, tenor_months: 600 }), null);
+  for (const code of ["pokok", "bunga", "tenor"]) assert.ok(LOAN_PROBLEMS[code]);
+});
