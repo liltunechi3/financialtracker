@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { addGoal, addTransaction, moveGoal, setGoalValue, deleteGoal } from "@/lib/actions";
+import { addGoal, addTransaction, moveGoal, setGoalValue, deleteGoal, deleteSavingEntry } from "@/lib/actions";
 import Icon from "@/components/Icon";
 import TxForm from "@/components/TxForm";
 import { rupiah, gram, today, SAVING_KINDS, kindOf, CATEGORIES } from "@/lib/format";
@@ -18,7 +18,7 @@ export default async function Goals() {
   ]);
   const rows = goals.data ?? [];
   const sum = savingsSummary(rows);
-  const historyOf = (id) => (entries.data ?? []).filter((e) => e.goal_id === id).slice(0, 3);
+  const historyOf = (id) => (entries.data ?? []).filter((e) => e.goal_id === id);
 
   return (
     <>
@@ -91,6 +91,10 @@ export default async function Goals() {
                       <li key={e.id}>
                         <span className="muted">{e.occurred_on}{e.grams ? ` · ${e.grams > 0 ? "+" : "−"}${gram(Math.abs(e.grams))}` : ""}{e.note ? ` · ${e.note}` : ""}</span>
                         <b className={e.amount > 0 ? "pos" : "neg"}>{e.amount > 0 ? "+" : "−"}{rupiah(Math.abs(e.amount))}</b>
+                        <form action={deleteSavingEntry}>
+                          <input type="hidden" name="id" value={e.id} />
+                          <button className="xbtn" aria-label="Hapus catatan ini" title="Hapus catatan ini (total tabungan ikut berubah)"><Icon name="trash" size={15} /></button>
+                        </form>
                       </li>
                     ))}
                   </ul>
