@@ -56,3 +56,12 @@ test("loanProblem: isian wajar lolos, bunga di atas kapasitas kolom ditolak", ()
   assert.equal(loanProblem({ ...ok, tenor_months: 600 }), null);
   for (const code of ["pokok", "bunga", "tenor"]) assert.ok(LOAN_PROBLEMS[code]);
 });
+
+test("tanggal transaksi cicilan: bulan berjalan memakai hari ini, selain itu tanggal jatuh tempo", async () => {
+  const { installmentPaymentDate } = await import("../lib/loans.js");
+  assert.equal(installmentPaymentDate("2027-01-02", "2026-12-31"), "2027-01-02"); // bayar di muka
+  assert.equal(installmentPaymentDate("2027-01-02", "2027-01-02"), "2027-01-02");
+  assert.equal(installmentPaymentDate("2027-01-20", "2027-01-05"), "2027-01-05"); // bulan yang sama: hari ini
+  assert.equal(installmentPaymentDate("2027-01-02", "2027-02-03"), "2027-01-02"); // telat: tetap bulan cicilannya
+  assert.equal(installmentPaymentDate("2027-01-02T00:00:00", "2026-12-31"), "2027-01-02");
+});
