@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupSources, totalBalance, withBalances, sourceKind } from "../lib/sources.js";
+import { groupSources, totalBalance, withBalances, sourceKind, netFlow } from "../lib/sources.js";
 
 const W = [
   { id: "a", name: "BCA", kind: "bank", balance: 1000, is_default: false },
@@ -22,4 +22,16 @@ test("totalBalance dan withBalances", () => {
   const r = withBalances([{ id: "a", opening_balance: 5 }, { id: "z", opening_balance: 7 }], [{ id: "a", balance: "99" }]);
   assert.deepEqual(r.map((w) => w.balance), [99, 7]); // tanpa baris saldo: pakai saldo awal
   assert.equal(sourceKind("nope").value, "bank");
+});
+
+test("netFlow: arus transaksi tanpa sumber sampai hari ini, hanya yang posted", () => {
+  const rows = [
+    { type: "income", amount: "9400000.00", occurred_on: "2026-12-01", status: "posted" },
+    { type: "expense", amount: 1350000, occurred_on: "2026-12-05", status: "posted" },
+    { type: "saving", amount: 500000, occurred_on: "2026-12-06", status: "posted" },
+    { type: "expense", amount: 100, occurred_on: "2027-01-02", status: "posted" }, // belum terjadi
+    { type: "expense", amount: 200, occurred_on: "2026-12-07", status: "pending" }, // belum disetujui
+  ];
+  assert.equal(netFlow(rows, "2026-12-31"), 7550000);
+  assert.equal(netFlow([], "2026-12-31"), 0);
 });
