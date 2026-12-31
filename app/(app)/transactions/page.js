@@ -6,6 +6,7 @@ import Icon from "@/components/Icon";
 import TxForm from "@/components/TxForm";
 import MonthPicker from "@/components/MonthPicker";
 import { parseMonth, monthRange, keyOf } from "@/lib/dashboard";
+import { payOptions } from "@/lib/payables";
 
 export const dynamic = "force-dynamic";
 
@@ -21,13 +22,21 @@ export default async function Transactions({ searchParams }) {
   // Form diisi tanggal hari ini bila bulan terpilih bulan berjalan, selain itu tanggal 1 bulan itu.
   const defaultDate = today().startsWith(mk) ? today() : from;
   const supabase = createClient();
-  const [{ data }, { data: goals }, { data: sources }] = await Promise.all([
+  const [{ data }, { data: goals }, { data: sources }, billsQ, paymentsQ, loansQ, instQ] = await Promise.all([
     supabase.from("transactions").select("*").eq("status", "posted")
       .gte("occurred_on", from).lt("occurred_on", to)
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("goals").select("id, name, kind").order("created_at"),
     supabase.from("wallets").select("id, name").order("created_at"),
+    supabase.from("recurring_bills").select("id, name, amount, category, due_day, start_month").order("created_at"),
+    supabase.from("bill_payments").select("bill_id, month, amount, paid_on").eq("month", from),
+    supabase.from("loans").select("id, name").order("created_at"),
+    supabase.from("loan_installments").select("id, loan_id, installment_no, due_date, amount, principal_part, paid_on"),
   ]);
+  const pay = payOptions({
+    bills: billsQ.data ?? [], payments: paymentsQ.data ?? [], loans: loansQ.data ?? [], installments: instQ.data ?? [],
+    ref, todayIso: today(),
+  });
   const sourceName = Object.fromEntries((sources ?? []).map((w) => [w.id, w.name]));
 
   const rows = (data ?? []).filter((t) =>
@@ -51,7 +60,7 @@ export default async function Transactions({ searchParams }) {
         <div className="body">
           <TxForm
             action={addTransaction} goals={goals ?? []} sources={sources ?? []} defaultType={type} defaultDate={defaultDate}
-            categories={CATEGORIES}
+            categories={CATEGORIES} bills={pay.bills} installments={pay.installments} monthValue={from}
           />
         </div>
       </details>
