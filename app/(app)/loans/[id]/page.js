@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { payInstallment, deleteLoan } from "@/lib/actions";
+import { payInstallment, unpayInstallment, deleteLoan } from "@/lib/actions";
 import Icon from "@/components/Icon";
 import { rupiah, daysUntil } from "@/lib/format";
 
@@ -50,7 +50,12 @@ export default async function LoanDetail({ params }) {
               </div>
               <div className="end">
                 <b>{rupiah(r.amount)}</b>
-                {r.paid_on ? <span className="pos">Lunas {r.paid_on}</span> : (
+                {r.paid_on ? (
+                  <>
+                    <span className="pos">Lunas {r.paid_on}</span>
+                    <form action={unpayInstallment}><input type="hidden" name="id" value={r.id} /><button className="ghost small">Batal</button></form>
+                  </>
+                ) : (
                   <form action={payInstallment}><input type="hidden" name="id" value={r.id} /><button className="small">Bayar</button></form>
                 )}
               </div>
