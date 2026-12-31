@@ -267,3 +267,7 @@ label { color:var(--muted); font-size:14px; display:inline-flex; align-items:cen
 form.li { cursor:default; }
 
 .ico.neg { color:var(--neg); } .ico.warn { color:var(--warn); } .ico.pos { color:var(--pos); }
+
+/* ringkasan tagihan/cicilan yang dipilih di form Catat transaksi */
+.form > .paysum { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:6px 18px; padding:12px 14px; border-radius:14px; background:var(--soft); color:var(--muted); font-size:14px; }
+.form > .paysum b { color:var(--fg); }
