@@ -4,21 +4,23 @@ import Icon from "@/components/Icon";
 import { rupiah, today, dayLabel } from "@/lib/format";
 import { SOURCE_KINDS, groupSources, totalBalance, withBalances } from "@/lib/sources";
 import MoneyInput from "@/components/MoneyInput";
+import { unassignedFlow } from "@/lib/unassigned";
 
 export const dynamic = "force-dynamic";
 
 export default async function Sources() {
   const supabase = createClient();
-  const [sources, balances, transfers] = await Promise.all([
+  const [sources, balances, transfers, loose] = await Promise.all([
     supabase.from("wallets").select("*").order("created_at"),
     supabase.from("wallet_balances").select("id, balance"),
     supabase.from("transfers").select("id, from_wallet, to_wallet, amount, occurred_on, note")
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(5),
+    unassignedFlow(supabase),
   ]);
   const rows = withBalances(sources.data ?? [], balances.data ?? []);
   const groups = groupSources(rows);
   const nameOf = Object.fromEntries(rows.map((w) => [w.id, w.name]));
-  const total = totalBalance(rows);
+  const total = totalBalance(rows) + loose;
   const def = rows.find((w) => w.is_default);
 
   return (
@@ -28,11 +30,23 @@ export default async function Sources() {
       <section className="hero">
         <span className="k">Total saldo</span>
         <b className="v">{total < 0 ? "−" : ""}{rupiah(Math.abs(total))}</b>
-        <div className="sub">dari {rows.length} sumber{def ? ` · sumber utama: ${def.name}` : ""}</div>
+        <div className="sub">dari {rows.length} sumber{def ? ` · sumber utama: ${def.name}` : ""}{loose !== 0 ? " · termasuk transaksi tanpa sumber" : ""}</div>
         <p className="note">Pemasukan menambah saldo, pengeluaran dan setoran tabungan mengurangi. Transaksi tanpa sumber dihitung ke sumber utama.</p>
       </section>
 
-      {rows.length === 0 && <section className="panel"><div className="empty">Belum ada sumber. Tambahkan yang pertama di bawah, mis. Tunai atau rekening bank.</div></section>}
+      {loose !== 0 && (
+        <section className="panel flush">
+          <div className="panel-head"><h2>Tanpa sumber</h2><span className="muted">{loose < 0 ? "−" : ""}{rupiah(Math.abs(loose))}</span></div>
+          <div className="li">
+            <span className="ico"><Icon name="swap" size={20} /></span>
+            <div className="mid">
+              <div className="t">Arus transaksi yang belum punya sumber</div>
+              <div className="s">Pemasukan dikurangi pengeluaran dan setoran tabungan. Tambahkan sumber utama di bawah untuk memindahkannya ke sana.</div>
+            </div>
+          </div>
+        </section>
+      )}
+      {rows.length === 0 && loose === 0 && <section className="panel"><div className="empty">Belum ada sumber. Tambahkan yang pertama di bawah, mis. Tunai atau rekening bank.</div></section>}
       {groups.map((g) => (
         <section className="panel flush" key={g.value}>
           <div className="panel-head"><h2>{g.label}</h2><span className="muted">{rupiah(g.total)}</span></div>
