@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { addTransaction, deleteTransaction } from "@/lib/actions";
-import { rupiah, today, dayLabel, iconOf, CATEGORIES } from "@/lib/format";
+import { rupiah, today, dayLabel, iconOf, CATEGORIES, extraExpenseCategories, withExtraCategories } from "@/lib/format";
 import Icon from "@/components/Icon";
 import TxForm from "@/components/TxForm";
 import MonthPicker from "@/components/MonthPicker";
@@ -22,7 +22,7 @@ export default async function Transactions({ searchParams }) {
   // Form diisi tanggal hari ini bila bulan terpilih bulan berjalan, selain itu tanggal 1 bulan itu.
   const defaultDate = today().startsWith(mk) ? today() : from;
   const supabase = createClient();
-  const [{ data }, { data: goals }, { data: sources }, billsQ, paymentsQ, loansQ, instQ] = await Promise.all([
+  const [{ data }, { data: goals }, { data: sources }, billsQ, paymentsQ, loansQ, instQ, { data: budgetNames }] = await Promise.all([
     supabase.from("transactions").select("*").eq("status", "posted")
       .gte("occurred_on", from).lt("occurred_on", to)
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
@@ -32,6 +32,7 @@ export default async function Transactions({ searchParams }) {
     supabase.from("bill_payments").select("bill_id, month, amount, paid_on").eq("month", from),
     supabase.from("loans").select("id, name").order("created_at"),
     supabase.from("loan_installments").select("id, loan_id, installment_no, due_date, amount, principal_part, paid_on"),
+    supabase.from("budgets").select("category"),
   ]);
   const pay = payOptions({
     bills: billsQ.data ?? [], payments: paymentsQ.data ?? [], loans: loansQ.data ?? [], installments: instQ.data ?? [],
@@ -60,7 +61,7 @@ export default async function Transactions({ searchParams }) {
         <div className="body">
           <TxForm
             action={addTransaction} goals={goals ?? []} sources={sources ?? []} defaultType={type} defaultDate={defaultDate}
-            categories={CATEGORIES} bills={pay.bills} installments={pay.installments} monthValue={from}
+            categories={withExtraCategories(CATEGORIES, extraExpenseCategories([...(budgetNames ?? []).map((b) => b.category), ...(data ?? []).filter((t) => t.type === "expense").map((t) => t.category)]))} bills={pay.bills} installments={pay.installments} monthValue={from}
           />
         </div>
       </details>

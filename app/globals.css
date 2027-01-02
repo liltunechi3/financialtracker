@@ -271,3 +271,13 @@ form.li { cursor:default; }
 /* ringkasan tagihan/cicilan yang dipilih di form Catat transaksi */
 .form > .paysum { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:6px 18px; padding:12px 14px; border-radius:14px; background:var(--soft); color:var(--muted); font-size:14px; }
 .form > .paysum b { color:var(--fg); }
+
+/* budget: ubah batas per kategori */
+.brow { border-top:1px solid var(--line); } .brow:first-child { border-top:0; }
+.brow > .li { border-top:0; }
+.bedit { padding:0 22px 14px 86px; }
+.bedit > summary { cursor:pointer; list-style:none; color:var(--muted); font-size:13px; font-weight:600; width:max-content; }
+.bedit > summary::-webkit-details-marker { display:none; }
+.bedit > summary:hover, .bedit[open] > summary { color:var(--fg); }
+.bedit .inline-form { margin-top:10px; align-items:center; }
+@media (max-width: 720px) { .bedit { padding:0 16px 14px 16px; } }
