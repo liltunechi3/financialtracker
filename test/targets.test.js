@@ -135,3 +135,15 @@ test("targetAmount: angka baku dari kolom angka dibaca desimal, teks Indonesia t
   assert.equal(targetAmount("62,5", "buku"), 62.5);
   assert.equal(targetAmount("", "buku"), null);
 });
+
+test("targetUnit: emas gram, manual bebas (maks 20 huruf, kosong atau rp = Rp), lainnya Rp", async () => {
+  const { targetUnit } = await import("../lib/targets.js");
+  assert.equal(targetUnit("gold", "apa saja"), "gram");
+  assert.equal(targetUnit("savings", "buku"), "Rp");
+  assert.equal(targetUnit("goal", ""), "Rp");
+  assert.equal(targetUnit("manual", " buku "), "buku");
+  assert.equal(targetUnit("manual", ""), "Rp");
+  assert.equal(targetUnit("manual", "RP"), "Rp");
+  assert.equal(targetUnit("manual", "x".repeat(30)).length, 20);
+  assert.equal(targetUnit("manual", undefined), "Rp");
+});

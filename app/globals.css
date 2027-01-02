@@ -281,3 +281,5 @@ form.li { cursor:default; }
 .bedit > summary:hover, .bedit[open] > summary { color:var(--fg); }
 .bedit .inline-form { margin-top:10px; align-items:center; }
 @media (max-width: 720px) { .bedit { padding:0 16px 14px 16px; } }
+.bedit.flat { padding:0 22px 18px; } .bedit.flat .tedit { margin-top:12px; }
+@media (max-width: 720px) { .bedit.flat { padding:0 16px 16px; } }
