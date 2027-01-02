@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { addTarget, setTargetProgress, deleteTarget } from "@/lib/actions";
+import { addTarget, updateTarget, setTargetProgress, deleteTarget } from "@/lib/actions";
 import { TargetItem } from "@/components/TargetPanel";
 import Icon from "@/components/Icon";
 import { today } from "@/lib/format";
@@ -44,6 +44,28 @@ export default async function Targets() {
               )}
               <form action={deleteTarget}><input type="hidden" name="id" value={t.id} /><button className="ghost small">Hapus</button></form>
             </div>
+            <details className="bedit flat">
+              <summary>Ubah target</summary>
+              <form action={updateTarget} className="form tedit">
+                <input type="hidden" name="id" value={t.id} />
+                <input name="name" defaultValue={t.name} maxLength={60} placeholder="Nama" aria-label="Nama" required />
+                <MoneyInput name="target_value" decimals={3} defaultValue={t.target_value} placeholder={`Target (${t.unit})`} aria-label="Target" required />
+                <input name="year" inputMode="numeric" defaultValue={t.year} aria-label="Tahun" required />
+                {t.kind === "goal" && (
+                  <select name="goal_id" defaultValue={t.goal_id ?? ""} aria-label="Tabungan">
+                    {goalRows.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                  </select>
+                )}
+                {t.kind === "savings" && (
+                  <>
+                    <MoneyInput name="start_value" decimals={2} defaultValue={t.start_value} placeholder="Tabungan saat mulai (Rp)" aria-label="Tabungan saat mulai" />
+                    <input name="start_on" type="date" defaultValue={t.start_on ?? now} aria-label="Tanggal mulai" />
+                  </>
+                )}
+                {t.kind === "manual" && <input name="unit" defaultValue={t.unit === "Rp" ? "" : t.unit} maxLength={20} placeholder="Satuan (kosong = Rp)" aria-label="Satuan" />}
+                <button>Simpan perubahan</button>
+              </form>
+            </details>
           </section>
         );
       })}
