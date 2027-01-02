@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   summarize, lastMonths, parseMonth, shiftMonth, keyOf, monthRange, rangeLabel, budgetUsage, savingsSummary, savingValue,
-  dailyTotals, calendarCells, monthProgress, paceOf,
+  dailyTotals, calendarCells, monthProgress, paceOf, incomeBySource,
 } from "../lib/dashboard.js";
 
 const now = new Date(2026, 9, 19); // 19 Okt 2026
@@ -183,4 +183,37 @@ test("summarize: transaksi menabung mengurangi sisa tapi bukan pengeluaran", () 
   assert.deepEqual(s.categories.map((c) => c.label), ["Makan"]); // Tabungan bukan kategori pengeluaran
   const d = dailyTotals([{ type: "saving", amount: 50, occurred_on: "2026-10-03" }], new Date(2026, 9, 1));
   assert.deepEqual(d, {}); // tidak mewarnai kalender pengeluaran
+});
+
+test("incomeBySource: total, porsi, nilai per bulan, dan berapa bulan kategori muncul", () => {
+  const r = incomeBySource([
+    { type: "income", amount: 8000, category: "Gaji", occurred_on: "2026-08-01" },
+    { type: "income", amount: 8000, category: "Gaji", occurred_on: "2026-09-01" },
+    { type: "income", amount: 8000, category: "Gaji", occurred_on: "2026-10-01" },
+    { type: "income", amount: 2000, category: "Usaha", occurred_on: "2026-09-20" },
+    { type: "income", amount: 1000, category: "Usaha", occurred_on: "2026-09-25" },
+    { type: "expense", amount: 5000, category: "Makan", occurred_on: "2026-10-02" }, // bukan pemasukan
+    { type: "saving", amount: 700, category: "Tabungan", occurred_on: "2026-10-03" }, // bukan pemasukan
+    { type: "income", amount: 999, category: "Gaji", occurred_on: "2026-03-01" },     // di luar 6 bulan
+  ], now);
+  assert.deepEqual(r.months.map((m) => m.key), ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]);
+  assert.deepEqual(r.rows.map((x) => x.label), ["Gaji", "Usaha"]); // terbesar dulu
+  assert.equal(r.total, 27000);
+  assert.equal(r.rows[0].total, 24000);
+  assert.equal(r.rows[0].share, 89);
+  assert.deepEqual(r.rows[0].cells, [0, 0, 0, 8000, 8000, 8000]);
+  assert.deepEqual(r.rows[1].cells, [0, 0, 0, 0, 3000, 0]); // dua pemasukan sebulan dijumlah
+  assert.equal(r.rows[0].active, 3);
+  assert.equal(r.rows[1].active, 1);
+  assert.equal(r.span, 3);   // dihitung sejak Agustus, bulan pertama yang punya pemasukan
+  assert.equal(r.max, 8000);
+});
+
+test("incomeBySource: tanpa pemasukan tidak error", () => {
+  const r = incomeBySource([{ type: "expense", amount: 10, category: "Makan", occurred_on: "2026-10-02" }], now);
+  assert.deepEqual(r.rows, []);
+  assert.equal(r.total, 0);
+  assert.equal(r.span, 0);
+  assert.equal(r.max, 0);
+  assert.equal(incomeBySource([], now).rows.length, 0);
 });

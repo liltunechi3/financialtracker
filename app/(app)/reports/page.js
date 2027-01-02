@@ -3,7 +3,7 @@ import Icon from "@/components/Icon";
 import MonthPicker from "@/components/MonthPicker";
 import { Bars, SegBar } from "@/components/charts";
 import { rupiah, iconOf } from "@/lib/format";
-import { summarize, sixMonthsAgoStart, parseMonth, monthRange } from "@/lib/dashboard";
+import { summarize, incomeBySource, sixMonthsAgoStart, parseMonth, monthRange } from "@/lib/dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +39,7 @@ export default async function Reports({ searchParams }) {
   const { data } = await createClient().from("transactions").select("type, amount, category, occurred_on").eq("status", "posted")
     .gte("occurred_on", sixMonthsAgoStart(ref)).lt("occurred_on", to);
   const s = summarize(data ?? [], ref);
+  const src = incomeBySource(data ?? [], ref);
 
   return (
     <>
@@ -56,6 +57,30 @@ export default async function Reports({ searchParams }) {
         <Breakdown title="Dari mana uangmu" total={s.income} items={s.incomeCategories} empty="Belum ada pemasukan bulan ini." />
         <Breakdown title="Ke mana uangmu" total={s.expense} items={s.categories} empty="Belum ada pengeluaran bulan ini." />
       </div>
+
+      <section className="panel flush">
+        <div className="panel-head"><h2>Pemasukan per kategori</h2><span className="muted small">6 bulan terakhir</span></div>
+        {src.rows.length === 0 ? <div className="empty">Belum ada pemasukan dalam 6 bulan ini.</div> : src.rows.map((r) => (
+          <div className="isrc" key={r.label}>
+            <div className="li">
+              <span className="ico"><Icon name={iconOf(r.label)} size={20} /></span>
+              <div className="mid">
+                <div className="t">{r.label}</div>
+                <div className="s">{r.share}% · {src.span >= 2 && r.active === src.span ? "ada tiap bulan" : `ada ${r.active} dari ${src.span} bulan`}</div>
+              </div>
+              <div className="end"><b>{rupiah(r.total)}</b></div>
+            </div>
+            <div className="isrc-bars" aria-hidden="true">
+              {r.cells.map((v, i) => (
+                <span key={src.months[i].key} title={`${src.months[i].label}: ${rupiah(v)}`}>
+                  <div className="col"><i style={{ height: v > 0 ? `${Math.max(6, Math.round((v / src.max) * 100))}%` : 0 }} /></div>
+                  <em>{src.months[i].label}</em>
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
 
       <section className="panel">
         <div className="panel-head"><h2>Pemasukan vs pengeluaran</h2></div>

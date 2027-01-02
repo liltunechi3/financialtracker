@@ -19,7 +19,7 @@ export default async function Dashboard({ searchParams }) {
   const { from, to } = monthRange(ref);
   await syncAutomations(supabase, today());
 
-  const [tx, budgets, goals, entries, loans, installments, bills, billPays, targets, pend, srcBal, loose] = await Promise.all([
+  const [tx, budgets, goals, entries, loans, installments, bills, billPays, targets, pend, srcBal, loose, carry] = await Promise.all([
     supabase.from("transactions").select("id, type, amount, category, note, occurred_on").eq("status", "posted")
       .gte("occurred_on", sixMonthsAgoStart(ref)).lt("occurred_on", to)
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
@@ -34,6 +34,7 @@ export default async function Dashboard({ searchParams }) {
     supabase.from("transactions").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("wallet_balances").select("balance"),
     unassignedFlow(supabase),
+    supabase.rpc("carryover", { p_before: from }),
   ]);
 
   const transactions = tx.data ?? [];
@@ -58,6 +59,7 @@ export default async function Dashboard({ searchParams }) {
     <DashboardView
       s={s}
       worth={worth}
+      carry={Number(carry.data ?? 0)}
       usage={budgetUsage(budgets.data ?? [], s.categories)}
       goals={goalRows}
       savings={savingsSummary(goalRows, entries.data ?? [])}
