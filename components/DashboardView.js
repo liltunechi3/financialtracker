@@ -18,7 +18,7 @@ const MENU = [
   ["/bills", "Tagihan", "calendar"], ["/automations", "Automasi", "repeat"], ["/reports", "Laporan", "bars"], ["/advisor", "Saran", "bulb"],
 ];
 
-export default function DashboardView({ s, usage, goals, savings, loans, bills, targets = [], recent, month, cells, progress, name, pending = 0, sources = { count: 0, total: 0 }, canPay = true }) {
+export default function DashboardView({ s, usage, goals, savings, loans, bills, targets = [], recent, month, cells, progress, name, pending = 0, sources = { count: 0, total: 0 }, worth = null, canPay = true }) {
   const top = s.topCategory;
   const top3 = s.categories.slice(0, 3).reduce((a, c) => a + c.share, 0);
   const limitBy = Object.fromEntries(usage.rows.map((r) => [r.category, r]));
@@ -83,6 +83,29 @@ export default function DashboardView({ s, usage, goals, savings, loans, bills, 
               : <>Budget terpakai <b>{usage.pct}%</b> ({rupiah(usage.spent)} dari {rupiah(usage.limit)}).</>}
         </p>
       </section>
+
+      {worth && (
+        <Link href="/assets" className="panel worth">
+          <div className="panel-head"><h2>Kekayaan bersih</h2><span className="chev"><Icon name="chevR" size={18} /></span></div>
+          <b className="big">{money(worth.net)}</b>
+          <p className="muted small">Aset {rupiah(worth.assets)} dikurangi sisa pokok utang {rupiah(worth.debt)}</p>
+          <div className="worth-run">
+            {!worth.hasEmergency ? (
+              <span className="muted small">Belum ada tabungan jenis Dana darurat.</span>
+            ) : worth.runway === null ? (
+              <span className="muted small">Dana darurat {rupiah(worth.emergency)}. Catat pengeluaran dulu supaya bisa dihitung setara berapa bulan.</span>
+            ) : (
+              <>
+                <b className={worth.runway < 3 ? "warn" : ""}>Dana darurat cukup {String(worth.runway).replace(".", ",")} bulan</b>
+                <span className="muted small">
+                  {worth.cash > 0 && worth.runwayWithCash > worth.runway ? `${String(worth.runwayWithCash).replace(".", ",")} bulan dengan saldo sumber · ` : ""}
+                  patokan 3 sampai 6 bulan
+                </span>
+              </>
+            )}
+          </div>
+        </Link>
+      )}
 
       <section className="panel">
         <div className="panel-head"><h2>Menu utama</h2></div>

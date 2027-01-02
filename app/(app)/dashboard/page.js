@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/supabase/user";
 import DashboardView from "@/components/DashboardView";
-import { summarize, sixMonthsAgoStart, parseMonth, monthRange, budgetUsage, savingsSummary, dailyTotals, calendarCells, monthProgress } from "@/lib/dashboard";
+import { summarize, sixMonthsAgoStart, parseMonth, monthRange, budgetUsage, savingsSummary, dailyTotals, calendarCells, monthProgress, savingValue } from "@/lib/dashboard";
+import { wealthSummary } from "@/lib/assets";
 import { loanStats } from "@/lib/loans";
 import { billsForMonth } from "@/lib/bills";
 import { targetProgress, earliestNeeded } from "@/lib/targets";
@@ -45,9 +46,18 @@ export default async function Dashboard({ searchParams }) {
         .gte("occurred_on", earliestNeeded(activeTargets, today()))
     : { data: [] };
 
+  const cash = (srcBal.data ?? []).reduce((a, b) => a + Number(b.balance || 0), 0) + loose;
+  const worth = wealthSummary({
+    items: goalRows.map((g) => ({ kind: g.kind, value: Number(savingValue(g)) })),
+    debt: loanStats(loans.data ?? [], installments.data ?? []).totals.remainingPrincipal,
+    cash,
+    months: s.months,
+  });
+
   return (
     <DashboardView
       s={s}
+      worth={worth}
       usage={budgetUsage(budgets.data ?? [], s.categories)}
       goals={goalRows}
       savings={savingsSummary(goalRows, entries.data ?? [])}
@@ -57,7 +67,7 @@ export default async function Dashboard({ searchParams }) {
       recent={transactions.filter((t) => t.occurred_on >= from).slice(0, 6)}
       month={ref}
       pending={pend.count ?? 0}
-      sources={{ count: (srcBal.data ?? []).length, total: (srcBal.data ?? []).reduce((a, w) => a + Number(w.balance || 0), 0) + loose }}
+      sources={{ count: (srcBal.data ?? []).length, total: cash }}
       cells={calendarCells(ref, dailyTotals(transactions, ref), today())}
       progress={monthProgress(ref, today())}
       name={(user?.email ?? "").split("@")[0] || "kamu"}

@@ -31,7 +31,8 @@ test("nextRun: bulan ini bila belum lewat, selain itu bulan depan", () => {
 });
 
 test("netWorth, runway, rata-rata pengeluaran, porsi aset", () => {
-  assert.deepEqual(netWorth({ savings: 50, debt: 20 }), { assets: 50, debt: 20, net: 30, savings: 50 });
+  assert.deepEqual(netWorth({ savings: 50, debt: 20 }), { assets: 50, debt: 20, net: 30, savings: 50, cash: 0 });
+  assert.deepEqual(netWorth({ savings: 50, debt: 20, cash: 10 }), { assets: 60, debt: 20, net: 40, savings: 50, cash: 10 });
   assert.equal(netWorth({ savings: 10, debt: 25 }).net, -15);
   const months = [{ expense: 0 }, { expense: 100 }, { expense: 200 }, { expense: 300 }, { expense: 400 }];
   assert.equal(avgMonthlyExpense(months), 300); // tiga terakhir yang berisi
@@ -42,4 +43,29 @@ test("netWorth, runway, rata-rata pengeluaran, porsi aset", () => {
   const sh = assetShares([{ label: "Emas", value: 25 }, { label: "Saham", value: 50 }, { label: "Emas", value: 25 }, { label: "Kosong", value: 0 }]);
   assert.deepEqual(sh.map((x) => [x.label, x.value, x.share]), [["Emas", 50, 50], ["Saham", 50, 50]]);
   assert.deepEqual(assetShares([{ label: "A", value: 0 }]), []);
+});
+
+test("avgMonthlyExpense skipCurrent: lewati bulan berjalan selama ada bulan penuh", () => {
+  const months = [{ expense: 100 }, { expense: 300 }, { expense: 50 }]; // bulan terakhir = bulan berjalan, baru setengah
+  assert.equal(avgMonthlyExpense(months), 150);
+  assert.equal(avgMonthlyExpense(months, { skipCurrent: true }), 200);
+  assert.equal(avgMonthlyExpense([{ expense: 0 }, { expense: 80 }], { skipCurrent: true }), 80); // hanya bulan berjalan yang ada datanya
+  assert.equal(avgMonthlyExpense([], { skipCurrent: true }), 0);
+});
+
+test("wealthSummary: aset termasuk tunai, dana darurat, dan berapa bulan cukup", async () => {
+  const { wealthSummary } = await import("../lib/assets.js");
+  const items = [{ kind: "dana_darurat", value: 6000000 }, { kind: "emas", value: 10000000 }, { kind: "saham", value: 5000000 }];
+  const months = [{ expense: 2000000 }, { expense: 3000000 }, { expense: 100000 }]; // bulan terakhir belum penuh
+  const w = wealthSummary({ items, debt: 4000000, cash: 3000000, months });
+  assert.equal(w.assets, 24000000);
+  assert.equal(w.net, 20000000);
+  assert.equal(w.avg, 2500000);
+  assert.equal(w.runway, 2.4);
+  assert.equal(w.runwayWithCash, 3.6); // (6 jt + 3 jt) / 2,5 jt
+  assert.equal(w.hasEmergency, true);
+  const none = wealthSummary({ items: [{ kind: "emas", value: 1 }], months });
+  assert.equal(none.hasEmergency, false);
+  assert.equal(wealthSummary({ items, cash: -500, months: [] }).runway, null);
+  assert.equal(wealthSummary({ items, cash: -500, months }).runwayWithCash, 2.4); // tunai negatif tidak mengurangi dana darurat
 });
