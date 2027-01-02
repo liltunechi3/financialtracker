@@ -37,3 +37,23 @@ test("Cicilan bukan pilihan kategori (cicilan punya halaman sendiri), tapi ikonn
   assert.ok(!CATEGORIES.income.includes("Cicilan"));
   assert.equal(iconOf("Cicilan"), "card");
 });
+
+test("cleanCategory: rapikan spasi, batasi 40 huruf, samakan ejaan dengan kategori yang ada", async () => {
+  const { cleanCategory } = await import("../lib/format.js");
+  assert.equal(cleanCategory("  Makan  "), "Makan");
+  assert.equal(cleanCategory("kucing   lucu"), "kucing lucu");
+  assert.equal(cleanCategory("makan", CATEGORIES.expense), "Makan");
+  assert.equal(cleanCategory("Hobi", CATEGORIES.expense), "Hobi");
+  assert.equal(cleanCategory("   "), "");
+  assert.equal(cleanCategory(null), "");
+  assert.equal(cleanCategory("x".repeat(60)).length, 40);
+});
+
+test("extraExpenseCategories dan withExtraCategories: kategori sendiri unik, tanpa bawaan, sebelum Lainnya", async () => {
+  const { extraExpenseCategories, withExtraCategories } = await import("../lib/format.js");
+  const extra = extraExpenseCategories(["Kucing", "makan", "Cicilan", "Tabungan", "kucing", "Hobi", "", null]);
+  assert.deepEqual(extra, ["Hobi", "Kucing"]);
+  const list = withExtraCategories(CATEGORIES, extra).expense;
+  assert.deepEqual(list.slice(-3), ["Hobi", "Kucing", "Lainnya"]);
+  assert.equal(withExtraCategories(CATEGORIES, []), CATEGORIES);
+});
