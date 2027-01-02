@@ -288,3 +288,13 @@ form.li { cursor:default; }
 a.worth { display:block; color:inherit; text-decoration:none; }
 .worth .big { display:block; font-size:30px; letter-spacing:-.04em; margin:2px 0 4px; }
 .worth .worth-run { display:flex; flex-direction:column; gap:2px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+
+/* pemasukan per kategori (Laporan) */
+.isrc { border-top:1px solid var(--line); }
+.isrc:first-of-type, .panel-head + .isrc { border-top:0; }
+.isrc .li { border-top:0; padding-bottom:10px; }
+.isrc-bars { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; height:74px; padding:0 22px 16px; }
+.isrc-bars span { display:grid; grid-template-rows:1fr auto; gap:4px; min-width:0; }
+.isrc-bars .col { display:flex; align-items:flex-end; justify-content:center; }
+.isrc-bars i { display:block; width:100%; max-width:30px; border-radius:6px 6px 2px 2px; background:var(--fg); }
+.isrc-bars em { font-style:normal; font-size:11px; color:var(--muted); text-align:center; }

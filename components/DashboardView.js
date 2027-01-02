@@ -18,7 +18,7 @@ const MENU = [
   ["/bills", "Tagihan", "calendar"], ["/automations", "Automasi", "repeat"], ["/reports", "Laporan", "bars"], ["/advisor", "Saran", "bulb"],
 ];
 
-export default function DashboardView({ s, usage, goals, savings, loans, bills, targets = [], recent, month, cells, progress, name, pending = 0, sources = { count: 0, total: 0 }, worth = null, canPay = true }) {
+export default function DashboardView({ s, usage, goals, savings, loans, bills, targets = [], recent, month, cells, progress, name, pending = 0, sources = { count: 0, total: 0 }, worth = null, carry = 0, canPay = true }) {
   const top = s.topCategory;
   const top3 = s.categories.slice(0, 3).reduce((a, c) => a + c.share, 0);
   const limitBy = Object.fromEntries(usage.rows.map((r) => [r.category, r]));
@@ -61,10 +61,12 @@ export default function DashboardView({ s, usage, goals, savings, loans, bills, 
       )}
 
       <section className="hero">
-        <span className="k">Sisa bulan ini</span>
-        <b className="v">{money(s.left)}</b>
+        <span className="k">Sisa uang</span>
+        <b className="v">{money(carry + s.left)}</b>
         <div className="sub">
-          {s.income > 0 ? <><span className={s.left >= 0 ? "pos" : "neg"}>{Math.round((s.left / s.income) * 100)}%</span> dari pemasukan tersisa</> : "Belum ada pemasukan bulan ini"}
+          {carry !== 0
+            ? <>Sisa bulan lalu <b>{money(carry)}</b> · bulan ini <span className={s.left >= 0 ? "pos" : "neg"}>{s.left >= 0 ? "+" : "−"}{rupiah(Math.abs(s.left))}</span></>
+            : s.income > 0 ? <><span className={s.left >= 0 ? "pos" : "neg"}>{Math.round((s.left / s.income) * 100)}%</span> dari pemasukan tersisa</> : "Belum ada pemasukan bulan ini"}
         </div>
         <div className="two">
           <div><span className="k">Pemasukan</span><b>{rupiah(s.income)}</b></div>
